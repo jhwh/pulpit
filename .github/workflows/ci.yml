@@ -11,10 +11,17 @@ jobs:
   tests:
     runs-on: macos-15
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        simulator: ["iPad mini (A17 Pro)", "iPhone 16 Pro"]
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Test installer without signing
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -b
 
       - name: Resolve Swift packages
         run: >-
@@ -27,5 +34,7 @@ jobs:
           xcodebuild
           -project TailRemote.xcodeproj
           -scheme TailRemote
-          -destination 'platform=iOS Simulator,name=iPhone 16 Pro'
+          -destination 'platform=iOS Simulator,name=${{ matrix.simulator }}'
+          -parallel-testing-enabled NO
+          -collect-test-diagnostics never
           test

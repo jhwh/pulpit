@@ -7,23 +7,26 @@ final class SavedCredentialsTests: XCTestCase {
         app.launch()
         let password = app.secureTextFields["remote-password"]
         XCTAssertTrue(password.waitForExistence(timeout: 5))
+        let rememberSwitch = app.switches["remember-password"]
+        rememberSwitch.tap()
         password.tap()
         password.typeText("synthetic-ui-password\n")
-        let end = app.buttons["End"]
+        let end = app.buttons["disconnect"]
         XCTAssertTrue(end.waitForExistence(timeout: 5))
         end.tap()
         let picker = app.buttons["mac-picker"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        // Native iPadOS menus can drop identifiers from labels in a ForEach.
         picker.tap()
-        app.buttons["saved-mac-other.test.invalid"].tap()
+        app.buttons.matching(NSPredicate(format: "label == %@", "Other Mac")).firstMatch.tap()
         XCTAssertEqual(app.textFields["remote-username"].value as? String, "other-user")
         XCTAssertFalse(app.buttons["connect-to-mac"].isEnabled, "A different Mac must not receive the saved password")
         picker.tap()
-        app.buttons["saved-mac-ui.test.invalid"].tap()
+        app.buttons.matching(NSPredicate(format: "label == %@", "MacBook Pro")).firstMatch.tap()
         XCTAssertEqual(app.textFields["remote-username"].value as? String, "test-user")
         XCTAssertTrue(app.buttons["connect-to-mac"].isEnabled)
         picker.tap()
-        app.buttons["saved-mac-other.test.invalid"].tap()
+        app.buttons.matching(NSPredicate(format: "label == %@", "Other Mac")).firstMatch.tap()
         app.terminate()
         app.launchArguments = ["--test-credentials"]
         app.launch()
@@ -42,9 +45,11 @@ final class SavedCredentialsTests: XCTestCase {
         XCTAssertFalse(connect.isEnabled)
 
         let password = app.secureTextFields["remote-password"]
+        let rememberSwitch = app.switches["remember-password"]
+        rememberSwitch.tap()
         password.tap()
         password.typeText("synthetic-ui-password\n")
-        let end = app.buttons["End"]
+        let end = app.buttons["disconnect"]
         XCTAssertTrue(end.waitForExistence(timeout: 5))
         end.tap()
         XCTAssertTrue(connect.waitForExistence(timeout: 5))

@@ -2,23 +2,21 @@ import SwiftUI
 
 @main
 struct TailRemoteApp: App {
-    @StateObject private var session = VNCSession()
-
     var body: some Scene {
         WindowGroup {
             RootView()
-                .environmentObject(session)
                 .preferredColorScheme(.dark)
         }
     }
 }
 
 private struct RootView: View {
-    @EnvironmentObject private var session: VNCSession
+    @StateObject private var session = VNCSession()
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Group {
-            #if DEBUG
+            #if DEBUG && targetEnvironment(simulator)
             if ProcessInfo.processInfo.arguments.contains("--test-remote-gestures") {
                 RemoteGestureTestView()
             } else if ProcessInfo.processInfo.arguments.contains("--test-credentials") {
@@ -30,16 +28,25 @@ private struct RootView: View {
             connectionView
             #endif
         }
-        .animation(.easeInOut(duration: 0.22), value: session.showsRemoteScreen)
+        .environmentObject(session)
+        .overlay {
+            if phase != .active {
+                ZStack { AppTheme.ink.ignoresSafeArea(); PulpitMark() }
+                    .accessibilityHidden(true)
+            }
+        }
+        .onChange(of: phase) { _, next in
+            if next != .active { session.releaseButtons() }
+            if next == .background && session.showsRemoteScreen { session.disconnect() }
+        }
+        .onDisappear { session.disconnect() }
     }
 
-    private var connectionView: some View {
-        Group {
-            if session.showsRemoteScreen {
-                RemoteDesktopView()
-            } else {
-                ConnectView()
-            }
+    @ViewBuilder private var connectionView: some View {
+        if session.showsRemoteScreen {
+            RemoteDesktopView()
+        } else {
+            ConnectView()
         }
     }
 }

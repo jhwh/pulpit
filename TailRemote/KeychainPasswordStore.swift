@@ -20,9 +20,11 @@ struct RemoteCredentialKey: Equatable, Hashable {
 }
 
 protocol RemotePasswordStoring {
+    func contains(_ key: RemoteCredentialKey) throws -> Bool
     func password(for key: RemoteCredentialKey) throws -> String?
     func save(_ password: String, for key: RemoteCredentialKey) throws
     func removePassword(for key: RemoteCredentialKey) throws
+    func removePasswords(hostname: String, port: UInt16) throws
 }
 
 struct KeychainPasswordStore: RemotePasswordStoring {
@@ -30,6 +32,16 @@ struct KeychainPasswordStore: RemotePasswordStoring {
 
     init(service: String = (Bundle.main.bundleIdentifier ?? "TailRemote") + ".remote-passwords.v1") {
         self.service = service
+    }
+
+    func contains(_ key: RemoteCredentialKey) throws -> Bool {
+        // Query metadata only. The password itself is read after owner authentication.
+        var request = query(for: key)
+        request[kSecMatchLimit as String] = kSecMatchLimitOne
+        let status = SecItemCopyMatching(request as CFDictionary, nil)
+        if status == errSecItemNotFound { return false }
+        guard status == errSecSuccess else { throw KeychainError(status: status) }
+        return true
     }
 
     func password(for key: RemoteCredentialKey) throws -> String? {
@@ -70,11 +82,36 @@ struct KeychainPasswordStore: RemotePasswordStoring {
         }
     }
 
+    // A profile may have been used with multiple local accounts. Look up only
+    // metadata for this app's service and never fetch secrets to delete them.
+    func removePasswords(hostname: String, port: UInt16) throws {
+        var request = serviceQuery
+        request[kSecMatchLimit as String] = kSecMatchLimitAll
+        request[kSecReturnAttributes as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(request as CFDictionary, &result)
+        if status == errSecItemNotFound { return }
+        guard status == errSecSuccess else { throw KeychainError(status: status) }
+        guard let items = result as? [[String: Any]] else { throw KeychainError(status: errSecDecode) }
+        for item in items {
+            guard let account = item[kSecAttrAccount as String] as? String,
+                  let data = Data(base64Encoded: account),
+                  let fields = try? JSONDecoder().decode([String].self, from: data),
+                  fields.count == 3, fields[0] == hostname, fields[1] == String(port) else { continue }
+            try removePassword(for: RemoteCredentialKey(hostname: hostname, port: port, username: fields[2]))
+        }
+    }
+
     private func query(for key: RemoteCredentialKey) -> [String: Any] {
+        var request = serviceQuery
+        request[kSecAttrAccount as String] = key.account
+        return request
+    }
+
+    private var serviceQuery: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: key.account,
             kSecAttrSynchronizable as String: false
         ]
     }

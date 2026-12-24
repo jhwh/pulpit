@@ -14,6 +14,7 @@ struct RemoteClickFeedback {
 protocol RemoteCanvasInput: AnyObject {
     var cursorPoint: CGPoint { get }
     var clickFeedback: PassthroughSubject<RemoteClickFeedback, Never> { get }
+    func movePointer(to point: CGPoint)
     func movePointer(viewDelta: CGPoint, viewSize: CGSize, zoomScale: CGFloat)
     func mouseDown(_ button: VNCMouseButton)
     func mouseUp(_ button: VNCMouseButton)
@@ -23,15 +24,26 @@ protocol RemoteCanvasInput: AnyObject {
 
 struct RemoteCanvasView: UIViewRepresentable {
     @ObservedObject var session: VNCSession
+    let directTouch: Bool
+    let fitID: Int
+    let zoomID: Int
+    let typing: Bool
+    let hardwareEnabled: Bool
 
     func makeUIView(context: Context) -> RemoteCanvasUIView {
-        let view = RemoteCanvasUIView()
+        let view = RemoteCanvasUIView(fitID: fitID, zoomID: zoomID)
         view.session = session
+        view.onHardwareStroke = session.press
         return view
     }
 
     func updateUIView(_ view: RemoteCanvasUIView, context: Context) {
         view.session = session
+        view.directTouch = directTouch
+        view.hardwareEnabled = hardwareEnabled
+        view.typing = typing
+        view.fitID = fitID
+        view.zoomID = zoomID
         view.update(
             image: session.framebufferImage,
             framebufferSize: session.framebufferSize,
@@ -44,7 +56,7 @@ struct RemoteCanvasView: UIViewRepresentable {
 final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
     var session: (any RemoteCanvasInput)? {
         didSet {
-            guard oldValue !== session else { return }
+            guard oldValue !== session, !trackpadOnly else { return }
             clickFeedbackLayer.removeAllAnimations()
             clickFeedbackSubscription = session?.clickFeedback.sink { [weak self] click in
                 self?.showClickFeedback(click)
@@ -52,6 +64,67 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         }
     }
 
+    var directTouch = false
+    var trackpadOnly = false
+    var onHardwareStroke: ((RemoteKeys) -> Void)?
+    private let hardware = RemoteHardwareKeys()
+    var hardwareEnabled = true {
+        didSet {
+            guard hardwareEnabled != oldValue else { return }
+            if hardwareEnabled { requestHardwareFocus() }
+            else {
+                hardware.cancel()
+                _ = resignFirstResponder()
+            }
+        }
+    }
+    private var automaticZoom = false
+    private var manualTypingZoom = false
+    private var lastBounds: CGSize = .zero
+    var typing = false {
+        didSet {
+            guard oldValue != typing else { return }
+            manualTypingZoom = false
+            if typing { hardware.cancel() }
+            else {
+                if automaticZoom { resetZoom() }
+                requestHardwareFocus()
+            }
+        }
+    }
+    var zoomID = 0 {
+        didSet {
+            guard oldValue != zoomID else { return }
+            manualTypingZoom = typing
+            automaticZoom = false
+            centerOnCursor(scale: 2)
+            layoutRemoteContent()
+        }
+    }
+    var fitID = 0 {
+        didSet {
+            if oldValue != fitID {
+                manualTypingZoom = typing
+                resetZoom()
+                layoutRemoteContent()
+            }
+        }
+    }
+
+    private func resetZoom() {
+        zoomScale = 1
+        panOffset = .zero
+        automaticZoom = false
+    }
+
+    private func centerOnCursor(scale: CGFloat) {
+        zoomScale = scale
+        let base = RemoteGeometry.aspectFitRect(imageSize: framebufferSize, in: bounds)
+        panOffset = RemoteGeometry.offsetCentering(cursorPoint, framebuffer: framebufferSize, base: base,
+                                                   scale: scale, bounds: bounds)
+    }
+
+    private var heldButton: VNCMouseButton?
     private let imageLayer = CALayer()
     private let cursorLayer = CAShapeLayer()
     private let clickFeedbackLayer = CAShapeLayer()
@@ -60,7 +133,7 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
     private var framebufferSize: CGSize = .zero
     private var cursorPoint: CGPoint = .zero
     private var previousDragLocation: CGPoint?
-    private var zoomScale = RemoteGeometry.minimumZoomScale
+    private(set) var zoomScale = RemoteGeometry.minimumZoomScale
     private var panOffset: CGPoint = .zero
     private var isPinching = false
 
@@ -70,10 +143,18 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         return bounds.insetBy(dx: horizontalInset, dy: verticalInset)
     }
 
-    override init(frame: CGRect) {
+    init(frame: CGRect = .zero, fitID: Int = 0, zoomID: Int = 0) {
+        // The parent outlives this canvas during a desktop resize. Seed its
+        // counters without replaying commands issued to the previous canvas.
+        self.fitID = fitID
+        self.zoomID = zoomID
         super.init(frame: frame)
         backgroundColor = .black
         isMultipleTouchEnabled = true
+        clipsToBounds = true
+        accessibilityLabel = "Pulpit Maca"
+        accessibilityIdentifier = "mac-desktop"
+        addInteraction(UIPointerInteraction(delegate: self))
 
         imageLayer.contentsGravity = .resizeAspect
         imageLayer.magnificationFilter = .linear
@@ -119,20 +200,36 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         defer { CATransaction.commit() }
         imageLayer.contents = image
         if self.framebufferSize != framebufferSize, self.framebufferSize != .zero {
-            zoomScale = RemoteGeometry.minimumZoomScale
-            panOffset = .zero
+            resetZoom()
+            manualTypingZoom = false
         }
         self.framebufferSize = framebufferSize
+        let externalMovement = self.cursorPoint != cursorPoint
         self.cursorPoint = cursorPoint
+        if externalMovement && zoomScale > 1 { followCursor() }
         layoutRemoteContent()
     }
 
     private func layoutRemoteContent() {
+        guard !trackpadOnly else {
+            cursorLayer.isHidden = true
+            return
+        }
         // These layers follow live input and frames, not implicit CA animations.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
         let baseImageRect = RemoteGeometry.aspectFitRect(imageSize: framebufferSize, in: bounds)
+        if bounds.size != lastBounds {
+            lastBounds = bounds.size
+            if typing, !manualTypingZoom, zoomScale == 1 || automaticZoom {
+                let scale = RemoteGeometry.typingZoom(base: baseImageRect, bounds: bounds)
+                automaticZoom = scale > 1
+                centerOnCursor(scale: scale)
+            } else if zoomScale > 1 {
+                centerOnCursor(scale: zoomScale)
+            }
+        }
         panOffset = RemoteGeometry.clampedPanOffset(
             panOffset,
             baseRect: baseImageRect,
@@ -239,18 +336,142 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         pinch.delegate = self
         scroll.delegate = self
 
-        [singleTap, doubleTap, rightClick, move, drag, scroll, pinch].forEach(addGestureRecognizer)
+        let gestures: [UIGestureRecognizer] = [singleTap, doubleTap, rightClick, move, drag, scroll, pinch]
+        gestures.forEach {
+            $0.allowedTouchTypes = [UITouch.TouchType.direct, .pencil].map { NSNumber(value: $0.rawValue) }
+            addGestureRecognizer($0)
+        }
+
+        let hover = UIHoverGestureRecognizer(target: self, action: #selector(handleHover))
+        addGestureRecognizer(hover)
+        let wheel = UIPanGestureRecognizer(target: self, action: #selector(handleWheel))
+        wheel.allowedScrollTypesMask = .all
+        wheel.allowedTouchTypes = []
+        addGestureRecognizer(wheel)
     }
 
-    @objc private func handleSingleTap() {
+    @discardableResult
+    private func position(_ location: CGPoint, clampEdges: Bool = false) -> Bool {
+        guard !trackpadOnly, let session, let point = RemoteGeometry.desktopPoint(location, imageRect: imageLayer.frame,
+                 framebuffer: framebufferSize, clampEdges: clampEdges) else { return false }
+        session.movePointer(to: point)
+        cursorPoint = session.cursorPoint
+        layoutRemoteContent()
+        return true
+    }
+
+    @objc private func handleHover(_ gesture: UIHoverGestureRecognizer) {
+        guard gesture.state == .began || gesture.state == .changed, heldButton == nil else { return }
+        position(gesture.location(in: self))
+    }
+
+    @objc private func handleWheel(_ gesture: UIPanGestureRecognizer) {
+        guard gesture.state == .began || gesture.state == .changed else { return }
+        let delta = gesture.translation(in: self)
+        guard abs(delta.y) >= 8 else { return }
+        session?.scroll(delta.y < 0 ? .down : .up, steps: UInt32(min(abs(delta.y) / 8, 8)))
+        gesture.setTranslation(.zero, in: self)
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let pointer = touches.first(where: { $0.type == .indirectPointer }) else {
+            super.touchesBegan(touches, with: event)
+            return
+        }
+        guard heldButton == nil, position(pointer.location(in: self)) else { return }
+        let button: VNCMouseButton = event?.buttonMask.contains(.secondary) == true ? .right : .left
+        heldButton = button
+        session?.mouseDown(button)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard heldButton != nil, let pointer = touches.first(where: { $0.type == .indirectPointer }) else {
+            super.touchesMoved(touches, with: event)
+            return
+        }
+        position(pointer.location(in: self), clampEdges: true)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let pointer = touches.first(where: { $0.type == .indirectPointer }) else {
+            super.touchesEnded(touches, with: event)
+            return
+        }
+        if heldButton != nil { position(pointer.location(in: self), clampEdges: true) }
+        releasePointer()
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        releasePointer()
+        super.touchesCancelled(touches, with: event)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            hardware.cancel()
+            releasePointer()
+            if previousDragLocation != nil { session?.mouseUp(.left); previousDragLocation = nil }
+        } else {
+            requestHardwareFocus()
+        }
+    }
+
+    override var canBecomeFirstResponder: Bool {
+        hardwareEnabled && !trackpadOnly && !typing && onHardwareStroke != nil
+    }
+
+    override func resignFirstResponder() -> Bool {
+        hardware.cancel()
+        return super.resignFirstResponder()
+    }
+
+    private func requestHardwareFocus() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window != nil, self.canBecomeFirstResponder else { return }
+            self.becomeFirstResponder()
+        }
+    }
+
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        var local = Set<UIPress>()
+        for press in presses {
+            guard canBecomeFirstResponder, let onHardwareStroke, let key = press.key,
+                  hardware.begin(key, includeText: true, send: onHardwareStroke) else {
+                local.insert(press)
+                continue
+            }
+        }
+        if !local.isEmpty { super.pressesBegan(local, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let local = hardware.unhandled(presses)
+        if !local.isEmpty { super.pressesEnded(local, with: event) }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let local = hardware.unhandled(presses)
+        if !local.isEmpty { super.pressesCancelled(local, with: event) }
+    }
+
+    private func releasePointer() {
+        if let heldButton { session?.mouseUp(heldButton) }
+        heldButton = nil
+    }
+
+    @objc private func handleSingleTap(_ gesture: UITapGestureRecognizer) {
+        guard !directTouch || position(gesture.location(in: self)) else { return }
         session?.click(.left, count: 1)
     }
 
-    @objc private func handleDoubleTap() {
+    @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
+        guard !directTouch || position(gesture.location(in: self)) else { return }
         session?.click(.left, count: 2)
     }
 
-    @objc private func handleRightClick() {
+    @objc private func handleRightClick(_ gesture: UITapGestureRecognizer) {
+        guard !directTouch || position(gesture.location(in: self)) else { return }
         session?.click(.right, count: 1)
     }
 
@@ -258,17 +479,22 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         guard gesture.state == .began || gesture.state == .changed else { return }
         let translation = gesture.translation(in: self)
         gesture.setTranslation(.zero, in: self)
-        moveRemotePointer(by: translation)
+        if directTouch { position(gesture.location(in: self)) }
+        else { moveRemotePointer(by: translation) }
     }
 
     @objc private func handleDrag(_ gesture: UILongPressGestureRecognizer) {
         switch gesture.state {
         case .began:
+            guard !directTouch || position(gesture.location(in: self)) else { return }
             previousDragLocation = gesture.location(in: self)
             session?.mouseDown(.left)
         case .changed:
             let location = gesture.location(in: self)
-            if let previousDragLocation {
+            guard previousDragLocation != nil else { return }
+            if directTouch {
+                position(location, clampEdges: true)
+            } else if let previousDragLocation {
                 moveRemotePointer(
                     by: CGPoint(
                         x: location.x - previousDragLocation.x,
@@ -279,6 +505,9 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
             previousDragLocation = location
         case .ended, .cancelled, .failed:
             if previousDragLocation != nil {
+                if directTouch && gesture.state == .ended {
+                    position(gesture.location(in: self), clampEdges: true)
+                }
                 session?.mouseUp(.left)
             }
             previousDragLocation = nil
@@ -310,6 +539,7 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         }
 
         guard abs(translation.y) >= 10 else { return }
+        if directTouch { position(gesture.location(in: self), clampEdges: true) }
         let wheel: VNCMouseWheel = translation.y < 0 ? .down : .up
         let steps = UInt32(min(max(Int(abs(translation.y) / 10), 1), 6))
         session?.scroll(wheel, steps: steps)
@@ -317,8 +547,11 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+        guard !trackpadOnly else { return }
         switch gesture.state {
         case .began:
+            manualTypingZoom = typing
+            automaticZoom = false
             isPinching = true
         case .changed:
             let oldScale = zoomScale
@@ -359,24 +592,20 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         session.movePointer(viewDelta: delta, viewSize: baseImageRect.size, zoomScale: zoomScale)
         cursorPoint = session.cursorPoint
 
-        guard zoomScale > RemoteGeometry.minimumZoomScale,
-              framebufferSize.width > 0,
-              framebufferSize.height > 0 else {
-            layoutRemoteContent()
-            return
-        }
+        if zoomScale > 1 { followCursor() }
+        layoutRemoteContent()
+    }
 
+    private func followCursor() {
+        guard framebufferSize.width > 0, framebufferSize.height > 0 else { return }
         panOffset = RemoteGeometry.panOffsetFollowingCursor(
-            normalizedCursorPoint: CGPoint(
-                x: cursorPoint.x / framebufferSize.width,
-                y: cursorPoint.y / framebufferSize.height
-            ),
+            normalizedCursorPoint: CGPoint(x: cursorPoint.x / framebufferSize.width,
+                                           y: cursorPoint.y / framebufferSize.height),
             currentOffset: panOffset,
-            baseRect: baseImageRect,
+            baseRect: RemoteGeometry.aspectFitRect(imageSize: framebufferSize, in: bounds),
             viewportRect: interactionViewport,
             zoomScale: zoomScale
         )
-        layoutRemoteContent()
     }
 
     func gestureRecognizer(
@@ -386,5 +615,11 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         let pair = [gestureRecognizer, otherGestureRecognizer]
         return pair.contains { $0 is UIPinchGestureRecognizer }
             && pair.contains { $0 is UIPanGestureRecognizer }
+    }
+}
+
+extension RemoteCanvasUIView: UIPointerInteractionDelegate {
+    func pointerInteraction(_ interaction: UIPointerInteraction, styleFor region: UIPointerRegion) -> UIPointerStyle? {
+        trackpadOnly ? nil : .hidden()
     }
 }

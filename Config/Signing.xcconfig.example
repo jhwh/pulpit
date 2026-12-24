@@ -1,0 +1,4 @@
+// Copy to Signing.xcconfig and replace the sample values before signing.
+// Use the same team and bundle identifier to refresh an existing installation.
+DEVELOPMENT_TEAM[sdk=iphoneos*] = XXXXXXXXXX
+TAILREMOTE_BUNDLE_IDENTIFIER = org.example.MyPulpit

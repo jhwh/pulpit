@@ -50,6 +50,21 @@ final class KeychainPasswordStoreTests: XCTestCase {
         XCTAssertEqual(try store.password(for: other), "synthetic-second")
     }
 
+    func testRemovingProfileClearsAllItsAccountsAndPreservesOtherDestinations() throws {
+        let alternate = RemoteCredentialKey(hostname: key.hostname, port: key.port, username: "other-user")
+        let sameHost = RemoteCredentialKey(hostname: key.hostname, port: 5901, username: key.username)
+        let otherHost = RemoteCredentialKey(hostname: "other.invalid", port: key.port, username: key.username)
+        for account in [key, alternate, sameHost, otherHost] {
+            try store.save("synthetic-value", for: account)
+        }
+        try store.removePasswords(hostname: key.hostname, port: key.port)
+        try store.removePasswords(hostname: key.hostname, port: key.port)
+        XCTAssertFalse(try store.contains(key))
+        XCTAssertFalse(try store.contains(alternate))
+        XCTAssertTrue(try store.contains(sameHost))
+        XCTAssertTrue(try store.contains(otherHost))
+    }
+
     func testPasswordIsDeviceLocalAndOnlyAccessibleWhenUnlocked() throws {
         try store.save("synthetic-password", for: key)
         var result: CFTypeRef?
@@ -72,6 +87,8 @@ final class TestPasswordStore: RemotePasswordStoring {
     var saveCount = 0
     var shouldFail = false
 
+    func contains(_ key: RemoteCredentialKey) throws -> Bool { try password(for: key) != nil }
+
     func password(for key: RemoteCredentialKey) throws -> String? {
         if shouldFail { throw KeychainError(status: errSecInteractionNotAllowed) }
         return passwords[key]
@@ -81,6 +98,11 @@ final class TestPasswordStore: RemotePasswordStoring {
         if shouldFail { throw KeychainError(status: errSecInteractionNotAllowed) }
         passwords[key] = password
         saveCount += 1
+    }
+
+    func removePasswords(hostname: String, port: UInt16) throws {
+        if shouldFail { throw KeychainError(status: errSecInteractionNotAllowed) }
+        passwords = passwords.filter { $0.key.hostname != hostname || $0.key.port != port }
     }
 
     func removePassword(for key: RemoteCredentialKey) throws {

@@ -15,3 +15,15 @@ __pycache__/
 *.p8
 *.pem
 *.key
+
+# Generated for this Mac only (address, local login, personal signing team).
+Config/Local.xcconfig
+Config/Signing.xcconfig
+TailscaleMacs.json
+*.provisionprofile
+*.pfx
+*.xcuserdatad
+*.dSYM/
+*.app/
+.env
+.env.*

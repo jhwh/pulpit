@@ -13,7 +13,7 @@ final class VNCSessionTests: XCTestCase {
         connections = []
         passwordStore = TestPasswordStore()
         // Use real connection/framebuffer objects, with no network connection.
-        session = VNCSession(passwordStore: passwordStore) { [weak self] in self?.connections.append($0) }
+        session = VNCSession(passwordStore: passwordStore, routeIsAvailable: { _ in true }) { [weak self] in self?.connections.append($0) }
     }
 
     override func tearDown() async throws {
@@ -54,11 +54,10 @@ final class VNCSessionTests: XCTestCase {
         let old = connect()
         session.connection(old, stateDidChange: .disconnected)
         let current = connect()
+        let currentCredential = await credential(from: current) as? VNCUsernamePasswordCredential
         session.connection(current, stateDidChange: .connected)
         await drainCallbacks()
-
         XCTAssertEqual(session.state, .loadingDesktop)
-        let currentCredential = await credential(from: current) as? VNCUsernamePasswordCredential
         XCTAssertEqual(currentCredential?.password, "synthetic-test-password")
         let staleCredential = await credential(from: old)
         XCTAssertNil(staleCredential, "An old handshake must not receive the new connection's credentials")
@@ -81,6 +80,7 @@ final class VNCSessionTests: XCTestCase {
 
     func testCancelledConnectionIgnoresLateConnectedAndFrameCallbacks() async throws {
         let connection = connect()
+        _ = await credential(from: connection)
         let framebuffer = try makeFramebuffer(for: connection)
         fill(framebuffer)
         session.disconnect()
@@ -97,6 +97,7 @@ final class VNCSessionTests: XCTestCase {
 
     func testLateCreationCallbackDoesNotClearAnAlreadyPresentedFrame() async throws {
         let connection = connect()
+        _ = await credential(from: connection)
         let framebuffer = try makeFramebuffer(for: connection)
         fill(framebuffer)
         sendFrameUpdate(framebuffer, from: connection)
@@ -134,6 +135,7 @@ final class VNCSessionTests: XCTestCase {
 
     func testRememberDisabledNeverSavesPassword() async {
         let connection = connect(rememberPassword: false)
+        _ = await credential(from: connection)
         session.connection(connection, stateDidChange: .connected)
         await drainCallbacks()
         XCTAssertEqual(passwordStore.saveCount, 0)
@@ -142,6 +144,7 @@ final class VNCSessionTests: XCTestCase {
 
     func testStaleSuccessfulConnectionCannotSaveCredentials() async {
         let old = connect(rememberPassword: true)
+        _ = await credential(from: old)
         session.connection(old, stateDidChange: .connected)
         _ = connect(rememberPassword: false)
         await drainCallbacks()
@@ -151,11 +154,110 @@ final class VNCSessionTests: XCTestCase {
     func testSaveFailureKeepsConnectionUsableAndReportsIt() async {
         passwordStore.shouldFail = true
         let connection = connect(rememberPassword: true)
+        _ = await credential(from: connection)
         session.connection(connection, stateDidChange: .connected)
         await drainCallbacks()
         XCTAssertEqual(session.state, .loadingDesktop)
         XCTAssertNotNil(session.credentialStorageError)
         XCTAssertFalse(session.credentialStorageError?.contains("synthetic-test-password") ?? true)
+    }
+
+    func testUnavailableRouteStopsBeforeNetworkAndBeforeCredentialCallback() async {
+        var route = false
+        session = VNCSession(passwordStore: passwordStore, routeIsAvailable: { _ in route }) { [weak self] in
+            self?.connections.append($0)
+        }
+        session.connect(hostname: "100.72.7.7", port: 5900, username: "test", password: "typed")
+        XCTAssertTrue(connections.isEmpty)
+        XCTAssertEqual(session.lastError, Tailnet.routeHint)
+        route = true
+        let current = connect()
+        route = false
+        let rejected = await credential(from: current)
+        XCTAssertNil(rejected)
+        XCTAssertEqual(session.lastError, Tailnet.routeHint)
+    }
+
+    func testUnauthenticatedServerCannotShowPicturesOrSaveSecrets() async throws {
+        let current = connect(rememberPassword: true)
+        let frame = try makeFramebuffer(for: current)
+        fill(frame)
+        sendFrameUpdate(frame, from: current)
+        session.connection(current, stateDidChange: .connected)
+        await drainCallbacks()
+        XCTAssertFalse(session.showsRemoteScreen)
+        XCTAssertNil(session.framebufferImage)
+        XCTAssertEqual(passwordStore.saveCount, 0)
+        XCTAssertNotNil(session.lastError)
+    }
+
+    func testOnlyAppleRemoteDesktopGetsCredentials() async {
+        for method in [VNCAuthenticationType.vnc, .ultraVNCMSLogonII] {
+            let current = connect(rememberPassword: true)
+            let result: VNCCredential? = await withCheckedContinuation { continuation in
+                session.connection(current, credentialFor: method) { continuation.resume(returning: $0) }
+            }
+            XCTAssertNil(result)
+            XCTAssertNotNil(session.lastError)
+        }
+        let current = connect()
+        XCTAssertFalse(current.settings.isClipboardRedirectionEnabled)
+        XCTAssertEqual(current.settings.frameEncodings.first, .zrle)
+        let first = await credential(from: current)
+        let repeated = await credential(from: current)
+        XCTAssertNotNil(first)
+        XCTAssertNil(repeated)
+    }
+
+    func testLoginHintDistinguishesUnavailableAuthenticationFromRejectedCredentials() async {
+        let first = connect()
+        session.connection(first, stateDidChange: .disconnected(error:
+            VNCError.authentication(.serverOfferedNoAuthTypes(reason: nil))))
+        await drainCallbacks()
+        XCTAssertTrue(session.lastError?.contains("nie zaoferował") == true)
+        let second = connect()
+        _ = await credential(from: second)
+        session.connection(second, stateDidChange: .disconnected(error:
+            VNCError.authentication(.ardAuthenticationFailed)))
+        await drainCallbacks()
+        XCTAssertTrue(session.lastError?.contains("Sprawdź konto") == true)
+    }
+
+    func testResizeTimesOutIfNoNewFrameArrives() async throws {
+        session = VNCSession(passwordStore: passwordStore, routeIsAvailable: { _ in true },
+                             desktopTimeout: .milliseconds(150)) { [weak self] in self?.connections.append($0) }
+        let current = connect()
+        _ = await credential(from: current)
+        let first = try makeFramebuffer(for: current)
+        fill(first)
+        sendFrameUpdate(first, from: current)
+        await drainCallbacks()
+        XCTAssertEqual(session.state, .connected)
+        let replacement = try makeFramebuffer(for: current, width: 48)
+        session.connection(current, didResizeFramebuffer: replacement)
+        await drainCallbacks()
+        XCTAssertEqual(session.state, .loadingDesktop)
+        let disconnected = expectation(description: "Resize without a frame is bounded")
+        let observer = session.$state.filter { $0 == .disconnected }.sink { _ in disconnected.fulfill() }
+        defer { observer.cancel() }
+        await fulfillment(of: [disconnected], timeout: 3)
+        XCTAssertTrue(session.lastError?.contains("nie przesłał obrazu") == true)
+        XCTAssertFalse(session.showsRemoteScreen)
+    }
+
+    func testRefusesTooLongOrInvalidLoginsInsteadOfTruncating() async {
+        for input in ["", String(repeating: "ą", count: 32), String(repeating: "a", count: 64), "a\u{0}b"] {
+            for (user, password) in [(input, "typed"), ("user", input)] {
+                session.connect(hostname: "100.72.7.7", port: 5900, username: user, password: password)
+                XCTAssertFalse(session.showsRemoteScreen)
+                XCTAssertNotNil(session.lastError)
+            }
+        }
+        XCTAssertTrue(connections.isEmpty)
+        let valid = String(repeating: "ą", count: 31) + "a"
+        session.connect(hostname: "100.72.7.7", port: 5900, username: valid, password: valid)
+        XCTAssertEqual(connections.count, 1)
+        XCTAssertNil(session.lastError)
     }
 
     private var savedKey: RemoteCredentialKey {

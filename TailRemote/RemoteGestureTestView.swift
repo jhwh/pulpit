@@ -1,4 +1,4 @@
-#if DEBUG
+#if DEBUG && targetEnvironment(simulator)
 import Combine
 import RoyalVNCKit
 import SwiftUI
@@ -11,6 +11,7 @@ struct RemoteGestureTestView: UIViewRepresentable {
     func makeUIView(context: Context) -> RemoteCanvasUIView {
         let canvas = RemoteCanvasUIView()
         canvas.session = context.coordinator
+        canvas.directTouch = ProcessInfo.processInfo.arguments.contains("--direct-touch")
         canvas.isAccessibilityElement = true
         canvas.accessibilityIdentifier = "remote-gesture-canvas"
         canvas.accessibilityLabel = "Remote gesture test canvas"
@@ -35,6 +36,12 @@ struct RemoteGestureTestView: UIViewRepresentable {
         private var ups = 0
         private var scrolls = 0
         private var maxViewDelta: CGFloat = 0
+
+        func movePointer(to point: CGPoint) {
+            cursorPoint = point
+            moves += 1
+            publish()
+        }
 
         func movePointer(viewDelta: CGPoint, viewSize: CGSize, zoomScale: CGFloat) {
             let delta = RemoteGeometry.framebufferDelta(
@@ -62,7 +69,7 @@ struct RemoteGestureTestView: UIViewRepresentable {
         func scroll(_ wheel: VNCMouseWheel, steps: UInt32) { scrolls += Int(steps); publish() }
 
         func publish() {
-            canvas?.accessibilityValue = "moves=\(moves),clicks=\(clicks),rightClicks=\(rightClicks),downs=\(downs),ups=\(ups),scrolls=\(scrolls),maxDelta=\(maxViewDelta)"
+            canvas?.accessibilityValue = "moves=\(moves),clicks=\(clicks),rightClicks=\(rightClicks),downs=\(downs),ups=\(ups),scrolls=\(scrolls),x=\(cursorPoint.x),y=\(cursorPoint.y),maxDelta=\(maxViewDelta)"
         }
     }
 }

@@ -1,147 +1,87 @@
-<p align="center">
-  <img src="Assets/Brand/tailremote-logo.png" width="112" alt="TailRemote logo">
-</p>
+# Pulpit na iPada mini
 
-<h1 align="center">TailRemote</h1>
+*Control your Mac from an iPad over Tailscale. Pulpit is a native SwiftUI client with a Polish interface, direct touch, a portrait trackpad and Mac keyboard shortcuts. Build and install it with Xcode.*
 
-<p align="center">
-  A direct, private iPhone remote for your Mac.
-</p>
+Natywny klient iPadOS 17+ do obsługi Maca przez Tailscale. Po stronie Maca wystarczy systemowe **Udostępnianie ekranu**. Aplikacja używa bieżącej sesji pulpitu i konta macOS. Nie potrzebuje dodatkowego serwera, konta w usłudze Pulpit ani przekierowań na routerze.
+
+To niezależny fork [TailRemote](https://github.com/C4T4/TailRemote/tree/1bcbd577a05fe95c96ea94d805ad6520c8dd3bfd) na [licencji MIT](LICENSE). Nazwy projektu oraz schematu w Xcode pozostały takie jak w oryginale. Ikona na iPadzie ma podpis **Pulpit**.
 
 <p align="center">
-  <img src="Assets/Brand/tailremote-hero.png" alt="TailRemote connecting an iPhone to a Mac">
+  <img src="docs/ipad-mini/poziom.png" width="65%" alt="Pulpit testowy na iPadzie mini w poziomie">
+  <img src="docs/ipad-mini/gladzik.png" width="28%" alt="Pulpit i dolny gładzik po obrocie do pionu">
 </p>
 
-TailRemote is a small, open-source iPhone client for controlling a Mac through macOS Screen Sharing over Tailscale. It connects directly to the Mac: there is no relay, hosted service, account system, or companion app.
+[Dodawanie Maca](docs/ipad-mini/konfiguracja.png) · [Logowanie](docs/ipad-mini/logowanie.png) · [Pulpit w poziomie](docs/ipad-mini/poziom.png) · [Gładzik w pionie](docs/ipad-mini/gladzik.png) · [Klawiatura](docs/ipad-mini/klawiatura.png) · [Skróty](docs/ipad-mini/skroty.png)
 
-> TailRemote is an early MVP intended for personal use on a trusted tailnet.
+Zrzuty pochodzą z symulatora iPada mini (A17 Pro). Pokazują fikcyjny profil i ekran testowy. Zdjęcia i dane z fizycznego Maca nie są potrzebne do testów.
 
-## Features
+## Pobranie i podpisanie projektu
 
-- Apple Screen Sharing authentication through RoyalVNCKit
-- Live remote framebuffer with a local pointer
-- Relative touchpad-style pointer control, clicks, dragging, and scrolling
-- Visible click pulses at the remote pointer, including double clicks and right clicks
-- Pinch zoom from 1× to 4× with manual panning and cursor edge-following
-- iOS keyboard input plus Escape, Tab, and right-click shortcuts
-- Saved Mac picker with a remembered username per Mac and passwords in the iPhone Keychain
-- Import Mac names and addresses from Tailscale without an API key
-
-## Quick start
-
-You need a Mac, an iPhone with iOS 17+, Xcode, and [Tailscale](https://tailscale.com/download) on both devices.
-
-1. On your Mac, open **System Settings → General → Sharing** and enable **Screen Sharing**.
-2. Clone and open TailRemote:
-
-   ```sh
-   git clone https://github.com/C4T4/TailRemote.git
-   open TailRemote/TailRemote.xcodeproj
-   ```
-
-3. Connect your iPhone. In **Signing & Capabilities**, choose your Personal Team and set a unique bundle ID.
-4. Select your iPhone in Xcode and press **Run**.
-5. Choose your Mac from the picker, or use **Add a Mac** to enter its Tailscale address and macOS username. Enter your login password once.
-
-**Remember password** is on by default. Sign in once to save it securely on this
-iPhone; the matching Mac and username will have the password filled in next time,
-including after closing the app. Turn the toggle off to remove that saved password.
-
-### Import Macs from Tailscale
-
-On your Mac, with Tailscale connected, run:
+Potrzebujesz Maca z Xcode, konta Apple dodanego w Xcode i iPada z iPadOS 17 lub nowszym. Pobierz kod i otwórz gotowy projekt.
 
 ```sh
-python3 scripts/export-tailscale-macs.py ~/Downloads/TailscaleMacs.json
+git clone https://github.com/jhwh/pulpit.git
+cd pulpit
+open TailRemote.xcodeproj
 ```
 
-Transfer that file to your iPhone and choose **Import Tailscale Macs** in the Mac
-picker. It contains Mac names and private addresses, plus the current Mac's local
-username, with no passwords or tokens. The picker remembers the imported devices;
-export and import again to update it. This is a saved list, not live discovery from
-the separate Tailscale iOS app. TailRemote never guesses another Mac's username.
+Wybierz schemat **TailRemote**. Na symulatorze wystarczy **⌘R**. Na własnym urządzeniu wybierz w Xcode **TailRemote → Signing & Capabilities** i swój zespół Apple lub skonfiguruj [instalator dla iPada mini](#instalacja-z-xcode-i-ponowne-podpisanie). Po zmianie zespołu w oknie Xcode sprawdź różnice w projekcie. Identyfikator zespołu może trafić do śledzonego pliku `project.pbxproj`.
 
-For a connected development phone, the export can also be copied into the app's
-Documents folder as `TailscaleMacs.json` with `devicectl device copy to` using the
-`appDataContainer` domain and your app's bundle ID. The next launch imports the file
-and removes that temporary copy. Keep exports outside the repository.
+## Pierwsze uruchomienie
 
-The shared TailRemote scheme uses **Release** for Run so Screen Sharing authentication
-and screen decoding use optimized dependencies on your iPhone. Tests use **Debug**.
-If you change Run to Debug for development, switch back to Release before comparing
-connection speed or using the app regularly.
+1. **Połącz oba urządzenia z Tailscale.** Na iPadzie otwórz Tailscale i odszukaj Maca w tej samej sieci. Sprawdź jego [adres IPv4](https://tailscale.com/docs/concepts/tailscale-ip-addresses). Aplikacja korzysta z osobnego klienta Tailscale w systemie.
+2. **Włącz udostępnianie na Macu.** Wybierz Ustawienia systemowe → Ogólne → Udostępnianie → ⓘ obok [Udostępniania ekranu](https://support.apple.com/pl-pl/guide/mac-help/mh11848/mac). Włącz usługę. W sekcji **Dopuszczaj** wybierz **Tylko ci użytkownicy**, dodaj swoje konto i sprawdź, kto jeszcze ma dostęp. Zostaw wyłączone osobne hasło VNC i możliwość proszenia o kontrolę przez dowolną osobę. Jeśli aktywne jest firmowe Zdalne zarządzanie, skonsultuj zmianę z administratorem.
+3. **Przygotuj iPada do instalacji.** Podłącz go kablem do Maca, odblokuj i potwierdź zaufanie. W Ustawieniach iPada wybierz Prywatność i ochrona → [Tryb dewelopera](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Po restarcie odblokuj iPada i potwierdź wybór. Jeśli opcji brakuje, najpierw sparuj iPada w Xcode. Jeśli na Macu jest dostępne narzędzie `idevicedevmodectl`, instalator może pokazać tę pozycję w Ustawieniach. Zamknij i ponownie otwórz Ustawienia na iPadzie. O włączeniu trybu i restarcie decydujesz na iPadzie.
+4. **Zainstaluj.** Wybierz swojego iPada w Xcode i naciśnij **⌘R**. Jeśli masz skonfigurowany instalator, możesz też kliknąć dwukrotnie [Instaluj na iPadzie.command](Instaluj%20na%20iPadzie.command). Skrypt wybierze jedynego dostępnego fizycznego iPada mini, uruchomi Xcode, zbuduje wersję Release, zainstaluje ją i spróbuje otworzyć. Podpisywanie automatyczne może zarejestrować urządzenie i identyfikator aplikacji na wybranym koncie Apple. Skrypt sprawdza podpis, zgodność profilu z urządzeniem i jego datę ważności. Nie zmienia ustawień Tailscale, udostępniania ani zapory.
+5. **Potwierdź zaufanie, jeśli poprosi o to iPadOS.** Otwórz Ustawienia → Ogólne → VPN i urządzenia zarządzane → Aplikacja dewelopera. Wybierz własne konto Apple, upewnij się, że pod nim widnieje Pulpit i stuknij **Zaufaj**. Otwórz aplikację.
+6. **Połącz się.** Odłącz kabel. W aplikacji porównaj adres z adresem Maca w Tailscale i stuknij **Sprawdź połączenie**. Test sprawdza odpowiedź usługi bez wysyłania hasła. Potem wpisz w aplikacji hasło, którym logujesz się do Maca po restarcie, i wybierz **Połącz z Makiem**. Nazwa konta to wynik polecenia `whoami` na Macu. Jeśli iPad poprosi o dostęp do sieci lokalnej, zezwól na niego dla Pulpitu.
 
-## Problems?
+**Ważne.** Usługa macOS może być osiągalna również w sieci lokalnej. Nie przekierowuj portu TCP 5900 na routerze. W regułach Tailscale zezwól na ten port dla zaufanego iPada. Nie zostawiaj komputera uśpionego. Uśpienie samego ekranu i uśpienie Maca to różne stany.
 
-- Signing error: choose your Personal Team and change the bundle ID.
-- Cannot connect: check Tailscale and Screen Sharing.
-- Login fails: run `whoami` on your Mac and use that username.
-- Startup now distinguishes **Connecting**, **Signing in**, and **Loading desktop**.
-  It reports **Connected** when the first desktop image is available. Local console
-  timings record these stages without hostnames, usernames, or passwords.
+## Sterowanie bez dodatkowych akcesoriów
 
-## Controls
-
-| Gesture | Action |
+| Czynność | Gest lub przycisk |
 | --- | --- |
-| One-finger drag | Move the pointer |
-| Tap / double-tap | Click / double-click |
-| Hold still for about half a second, then drag | Drag a window, slider, or item |
-| Two-finger tap | Right-click |
-| Two-finger drag at 1× | Scroll the Mac |
-| Pinch | Zoom from 1× to 4× |
-| Two-finger drag while zoomed | Pan around the desktop |
+| Kliknięcie i dwuklik | Stuknij raz lub dwa razy w obraz. W trybie gładzika klikniesz w miejscu kursora. |
+| Precyzyjne celowanie | Obróć iPada do pionu i przesuwaj palec po dolnym gładziku. Opcje „…” pozwalają go wyłączyć. |
+| Przeciąganie | Przytrzymaj palec nieruchomo, potem go przesuń. |
+| Prawy przycisk | Stuknij dwoma palcami lub użyj przycisku na pasku. |
+| Przewijanie | Przesuwaj dwa palce po gładziku lub po dopasowanym pulpicie. Przy powiększeniu gest na obrazie przesuwa widok. |
+| Powiększenie | Rozsuń palce lub użyj lupy przy kursorze. Przycisk ze strzałkami przywraca cały obraz. |
+| Pisanie | Dotknij ikony klawiatury. W poziomie widok przybliży okolicę kursora. Z klawiaturą sprzętową możesz pisać od razu. |
+| Skróty | Przycisk ⌘ otwiera m.in. Spotlight, zmianę aplikacji, kopiowanie i wklejanie wewnątrz Maca. |
+| Koniec pracy | Stuknij czerwony przycisk lub przenieś aplikację w tło. Rozłączenie nie blokuje Maca. |
 
-While zoomed, moving the pointer near an edge automatically follows it around the desktop.
-Pointer movement keeps the same on-screen sensitivity at every zoom level.
+## Instalacja z Xcode i ponowne podpisanie
 
-## Security model
-
-- Tailscale provides private network reachability; it does not replace Screen Sharing authentication.
-- TailRemote sends credentials only to the selected Screen Sharing server during the authentication handshake.
-- The host and username are stored in iOS `UserDefaults` for convenience.
-- With **Remember password** enabled, a successful sign-in saves the password in
-  the iPhone Keychain for that host, port, and username. It is available only while
-  the device is unlocked and does not sync to iCloud or migrate to another device.
-- Passwords are never stored in `UserDefaults`, logs, or the repository. The active
-  session's in-memory password is cleared on disconnect. Turning off **Remember
-  password** removes the saved password for the selected Mac and account.
-- TailRemote does not open ports, operate a relay, collect analytics, or send telemetry.
-
-Only connect to Macs and networks you trust. See [SECURITY.md](SECURITY.md) for reporting vulnerabilities and the supported threat model.
-
-## TestFlight / App Store
-
-Distribution under Waack International LLC uses bundle ID `com.waack.TailRemote`. See [TESTFLIGHT.md](TESTFLIGHT.md) and [PRIVACY.md](PRIVACY.md). Hosted policy: https://c4t4.github.io/TailRemote/privacy/
-
-## Development
-
-The generated Xcode project is committed so contributors can build immediately. [`project.yml`](project.yml) is its source of truth.
+W katalogu projektu utwórz lokalną konfigurację. Jeśli plik już istnieje, zachowaj dotychczasowe wartości.
 
 ```sh
-brew install xcodegen
-xcodegen generate
-xcodebuild -project TailRemote.xcodeproj \
-  -scheme TailRemote \
-  -destination 'platform=iOS Simulator,name=iPhone 16 Pro' \
-  test
+cp -n Config/Signing.xcconfig.example Config/Signing.xcconfig
+open -e Config/Signing.xcconfig
 ```
 
-RoyalVNCKit is pinned to a tested revision in `project.yml` and `Package.resolved`. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for dependency licenses.
+Wpisz własny 10-znakowy identyfikator zespołu Apple w miejscu `XXXXXXXXXX` oraz unikatowy identyfikator aplikacji zamiast `org.example.MyPulpit`. Bez drugiej linii Xcode i instalator użyją `io.github.jhwh.Pulpit`. Do odnowienia instalacji potrzebujesz tych samych identyfikatorów co poprzednio. Unikaj zmiany globalnego `PRODUCT_BUNDLE_IDENTIFIER`, bo Xcode może ją zastosować również do zależności.
 
-## Known limitations
+Opcjonalne polecenie `python3 scripts/prepare-mac.py` odczyta adres i login z tego Maca. Pomiń je, jeśli wolisz dodać Maca ręcznie na iPadzie. Oba pliki z ustawieniami lokalnymi są ignorowane przez Git. Podpisanej aplikacji zawierającej te dane nie publikuj.
 
-- Tailscale device imports are snapshots and do not refresh automatically
-- No remote user discovery; Screen Sharing does not expose account names before authentication
-- No audio or file transfer
-- Keyboard support focuses on text entry and a small set of special keys
+Stan Maca i podłączonego iPada mini sprawdzisz bez instalacji lub rejestracji u Apple. Drugie polecenie uruchamia instalację.
 
-## Contributing
+```sh
+"./Instaluj na iPadzie.command" --check
+"./Instaluj na iPadzie.command"
+```
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Please keep the app direct, private, and deliberately small.
+Jeśli korzystasz z bezpłatnego [Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account), profil podpisu wygasa po 7 dniach. Gdy profil wygaśnie, podłącz odblokowanego iPada, uruchom ponownie instalator i użyj tego samego zespołu. Nie usuwaj wcześniej aplikacji.
 
-## License
+Profil utworzony przez `prepare-mac.py` trafia do `Config/Local.xcconfig` i zostaje dodany przy pierwszym uruchomieniu. W istniejącej instalacji wybierz nazwę komputera → **Dodaj Maca**, żeby zapisać inny adres. Aplikacja nie przenosi hasła na nowy adres. Bez pliku lokalnego ten sam formularz pozwala dodać pierwszy komputer ręcznie.
 
-TailRemote is available under the [MIT License](LICENSE).
+## Gdy coś nie działa
 
-TailRemote is not affiliated with or endorsed by Tailscale Inc. or Apple Inc. Tailscale and Apple product names are trademarks of their respective owners.
+- **iPad jest widoczny w Tailscale, a Xcode go nie widzi.** Sprawdź kabel, zaufanie i Tryb dewelopera. Połączenie Tailscale służy do obsługi pulpitu. Instalacja wymaga sparowania z Xcode.
+- **Aplikacja prosi o włączenie Tailscale.** Sprawdź, czy VPN Tailscale jest aktywny na iPadzie i czy adres jest aktualny. Wyłączony tunel, inny VPN lub nieprawidłowa trasa blokują próbę logowania.
+- **Mac nie odpowiada.** Sprawdź, czy jest wybudzony, czy działa Udostępnianie ekranu i czy reguły dostępu pozwalają iPadowi dotrzeć do portu 5900. Po restarcie z FileVault może być potrzebne lokalne odblokowanie.
+- **Hasło odrzucone.** Sprawdź krótką nazwę użytkownika, hasło do macOS oraz listę dozwolonych osób. Wyłącz „Zapamiętaj hasło”, jeśli chcesz usunąć zapisaną wartość dla tego konta.
+- **Obraz jest za mały.** Użyj iPada w poziomie, powiększ fragment przy kursorze albo zmniejsz rozdzielczość na Macu. Przy dużych monitorach warto sprawdzić obie orientacje.
+
+Aplikacja obsługuje obraz i sterowanie. Nie przesyła dźwięku, plików ani zawartości schowka między urządzeniami. Osoba przy Macu może widzieć ekran i działania użytkownika. Więcej informacji zawierają [prywatność](PRIVACY.md), [bezpieczeństwo](SECURITY.md), [testy i rozwój](CONTRIBUTING.md) oraz [licencje zależności](THIRD_PARTY_NOTICES.md).

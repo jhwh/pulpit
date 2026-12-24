@@ -1,0 +1,5 @@
+TAILREMOTE_BUNDLE_IDENTIFIER = io.github.jhwh.Pulpit
+
+// Both files are optional. Without a local profile the app opens in manual setup.
+#include? "Local.xcconfig"
+#include? "Signing.xcconfig"

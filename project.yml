@@ -1,7 +1,8 @@
 name: TailRemote
 
 options:
-  bundleIdPrefix: com.waack
+  developmentLanguage: pl
+  bundleIdPrefix: io.github.jhwh
   deploymentTarget:
     iOS: "17.0"
 
@@ -14,6 +15,9 @@ targets:
   TailRemote:
     type: application
     platform: iOS
+    configFiles:
+      Debug: Config/App.xcconfig
+      Release: Config/App.xcconfig
     sources:
       - TailRemote
       - path: THIRD_PARTY_NOTICES.md
@@ -23,21 +27,22 @@ targets:
         embed: true
     settings:
       base:
-        TAILREMOTE_BUNDLE_IDENTIFIER: com.waack.TailRemote
         PRODUCT_BUNDLE_IDENTIFIER: $(TAILREMOTE_BUNDLE_IDENTIFIER)
         PRODUCT_NAME: TailRemote
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Automatic
         SWIFT_VERSION: "5.0"
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: NO
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: TailRemote
+        INFOPLIST_FILE: Config/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Pulpit
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Potwierdź dostęp do zapisanego hasła Maca.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: TailRemote connects directly to your Mac through your private Tailscale network.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Pulpit łączy się z Twoim Makiem przez prywatną sieć Tailscale.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
@@ -54,7 +59,7 @@ targets:
       - package: RoyalVNCKit
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.waack.TailRemoteTests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jhwh.PulpitTests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
 
@@ -67,7 +72,7 @@ targets:
       - target: TailRemote
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.waack.TailRemoteUITests
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.jhwh.PulpitUITests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
 

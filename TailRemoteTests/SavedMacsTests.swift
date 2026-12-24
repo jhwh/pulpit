@@ -21,12 +21,12 @@ final class SavedMacsTests: XCTestCase {
 
     func testAccountsStayWithTheirMacAfterRelaunch() async {
         let store = SavedMacs(defaults: defaults)
-        store.remember(hostname: "one.test.invalid", username: "first")
-        store.remember(hostname: "two.test.invalid", username: "second")
-        store.remember(hostname: "one.test.invalid", username: "updated")
+        store.remember(hostname: "100.78.1.1", username: "first")
+        store.remember(hostname: "100.78.1.2", username: "second")
+        store.remember(hostname: "100.78.1.1", username: "updated")
         let reopened = SavedMacs(defaults: defaults)
-        XCTAssertEqual(reopened.matching("one.test.invalid")?.username, "updated")
-        XCTAssertEqual(reopened.matching("two.test.invalid")?.username, "second")
+        XCTAssertEqual(reopened.matching("100.78.1.1")?.username, "updated")
+        XCTAssertEqual(reopened.matching("100.78.1.2")?.username, "second")
         XCTAssertEqual(reopened.macs.count, 2)
     }
 
@@ -37,27 +37,27 @@ final class SavedMacsTests: XCTestCase {
         try store.importMacs(data([imported]))
         try store.importMacs(data([imported]))
         XCTAssertEqual(store.macs.count, 1)
-        let mac = try XCTUnwrap(store.matching("mac.test.invalid"))
+        let mac = try XCTUnwrap(store.matching("100.64.0.1"))
         XCTAssertEqual(mac.hostname, "100.64.0.1")
         XCTAssertEqual(mac.username, "saved-user")
-        XCTAssertEqual(mac.name, "My Mac")
-        XCTAssertEqual(store.matching("mac"), mac)
+        XCTAssertEqual(mac.name, "100.64.0.1", "An import must not disguise an existing endpoint")
+        XCTAssertNil(store.matching("mac"))
     }
 
     func testImportFillsMissingUsernameWithoutInventingPeerAccount() async throws {
         let store = SavedMacs(defaults: defaults)
-        store.remember(hostname: "local.test.invalid", username: "")
+        store.remember(hostname: "100.78.1.3", username: "")
         try store.importMacs(data([
-            SavedMac(hostname: "local.test.invalid", name: "Local Mac", username: "local-user"),
-            SavedMac(hostname: "peer.test.invalid", name: "Peer Mac", username: "")
+            SavedMac(hostname: "100.78.1.3", name: "Local Mac", username: "local-user"),
+            SavedMac(hostname: "100.78.1.4", name: "Peer Mac", username: "")
         ]))
-        XCTAssertEqual(store.matching("local.test.invalid")?.username, "local-user")
-        XCTAssertEqual(store.matching("peer.test.invalid")?.username, "")
+        XCTAssertEqual(store.matching("100.78.1.3")?.username, "local-user")
+        XCTAssertEqual(store.matching("100.78.1.4")?.username, "")
     }
 
     func testInvalidImportIsAtomicAndCannotAddURLOrUserinfo() async throws {
         let store = SavedMacs(defaults: defaults)
-        let valid = SavedMac(hostname: "mac.test.invalid", name: "Mac", username: "user")
+        let valid = SavedMac(hostname: "100.78.1.5", name: "Mac", username: "user")
         let invalid = SavedMac(hostname: "https://user:secret@host/path", name: "Invalid", username: "user")
         XCTAssertThrowsError(try store.importMacs(data([valid, invalid])))
         XCTAssertTrue(store.macs.isEmpty)
@@ -67,7 +67,7 @@ final class SavedMacsTests: XCTestCase {
     func testPendingFileImportsOnceAndPersistsAcrossRelaunch() async throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
         defer { try? FileManager.default.removeItem(at: file) }
-        try data([SavedMac(hostname: "mac.test.invalid", name: "Mac", username: "user")]).write(to: file)
+        try data([SavedMac(hostname: "100.78.1.5", name: "Mac", username: "user")]).write(to: file)
         let store = SavedMacs(defaults: defaults)
         try store.importPendingFile(at: file)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))

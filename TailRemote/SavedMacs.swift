@@ -33,41 +33,56 @@ final class SavedMacs: ObservableObject {
     }
 
     func matching(_ hostname: String) -> SavedMac? {
+        // Credential identities are always literal addresses, never names from an import.
         let address = SavedMac.normalize(hostname)
-        return macs.first { $0.addresses.contains(address) }
+        return macs.first { $0.id == address }
     }
 
     func remember(hostname: String, username: String, name: String? = nil) {
-        let host = SavedMac.normalize(hostname)
-        guard !host.isEmpty else { return }
-        if let index = macs.firstIndex(where: { $0.addresses.contains(host) }) {
-            macs[index].username = username.trimmingCharacters(in: .whitespacesAndNewlines)
-            if let name, !name.isEmpty { macs[index].name = name }
+        guard let host = Tailnet.address(hostname) else { return }
+        let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
+        let label = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let index = macs.firstIndex(where: { $0.id == host }) {
+            macs[index].username = user
+            if let label, !label.isEmpty { macs[index].name = label }
         } else {
-            macs.append(SavedMac(hostname: host, name: name ?? host, username: username))
+            macs.append(SavedMac(hostname: host, name: label.flatMap { $0.isEmpty ? nil : $0 } ?? host, username: user))
         }
         persist()
     }
 
-    // Preserve the endpoint and account already used by the app so an import
-    // cannot detach existing Keychain credentials or replace a user's account.
+    func remove(_ mac: SavedMac) {
+        macs.removeAll { $0.id == mac.id }
+        persist()
+    }
+
+    func seedIfNeeded(_ local: SavedMac?) {
+        guard let local, !defaults.bool(forKey: "localMacSeeded") else { return }
+        if matching(local.hostname) == nil {
+            remember(hostname: local.hostname, username: local.username, name: local.name)
+        }
+        defaults.set(true, forKey: "localMacSeeded")
+    }
+
+    // Only use unambiguous IPv4 entries. Imports may add Macs but may never
+    // relabel an existing destination or change the account tied to it.
     func importMacs(_ data: Data) throws {
         guard data.count <= 1_048_576 else { throw ImportError.invalidFile }
         let imported = try JSONDecoder().decode(MacImport.self, from: data)
-        guard imported.version == 1, !imported.macs.isEmpty,
-              imported.macs.count <= 256,
-              imported.macs.allSatisfy(Self.isValid) else { throw ImportError.invalidFile }
-        for var mac in imported.macs {
-            mac.hostname = SavedMac.normalize(mac.hostname)
-            mac.name = mac.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            mac.username = mac.username.trimmingCharacters(in: .whitespacesAndNewlines)
-            if let index = macs.firstIndex(where: { !$0.addresses.isDisjoint(with: mac.addresses) }) {
-                let existing = macs[index]
-                let allAddresses = existing.addresses.union(mac.addresses)
-                mac.hostname = existing.hostname
-                mac.aliases = Array(allAddresses).sorted()
-                if !existing.username.isEmpty { mac.username = existing.username }
-                macs[index] = mac
+        guard imported.version == 1, !imported.macs.isEmpty, imported.macs.count <= 256 else {
+            throw ImportError.invalidFile
+        }
+        let records = try imported.macs.map { mac -> SavedMac in
+            let addresses = Set(mac.addresses.compactMap(Tailnet.address))
+            guard Self.isValid(mac), addresses.count == 1, let ip = addresses.first else {
+                throw ImportError.invalidFile
+            }
+            return SavedMac(hostname: ip, name: mac.name.trimmingCharacters(in: .whitespacesAndNewlines),
+                            username: mac.username.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        for mac in records {
+            if let index = macs.firstIndex(where: { $0.id == mac.id }) {
+                if macs[index].username.isEmpty { macs[index].username = mac.username }
             } else {
                 macs.append(mac)
             }

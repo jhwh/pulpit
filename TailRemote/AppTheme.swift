@@ -1,13 +1,57 @@
 import SwiftUI
 
-enum AppTheme {
-    static let ink = Color(red: 0.043, green: 0.051, blue: 0.071)
-    static let panel = Color(red: 0.082, green: 0.098, blue: 0.133)
-    static let panelRaised = Color(red: 0.112, green: 0.133, blue: 0.176)
-    static let text = Color(red: 0.961, green: 0.969, blue: 0.984)
-    static let muted = Color(red: 0.553, green: 0.588, blue: 0.659)
-    static let tailBlue = Color(red: 0.353, green: 0.549, blue: 1.0)
-    static let connected = Color(red: 0.290, green: 0.839, blue: 0.600)
-    static let danger = Color(red: 1.0, green: 0.353, blue: 0.404)
+extension Color {
+    init(rgb value: UInt32) {
+        self.init(red: Double(value >> 16 & 255) / 255,
+                  green: Double(value >> 8 & 255) / 255,
+                  blue: Double(value & 255) / 255)
+    }
 }
 
+enum AppTheme {
+    static let ink = Color(rgb: 0x0C111A)
+    static let panel = Color(rgb: 0x161E2A)
+    static let panelRaised = Color(rgb: 0x222C3A)
+    static let text = Color(rgb: 0xF5F8FF)
+    static let muted = Color(rgb: 0xA6B4C7)
+    static let accent = Color(rgb: 0x71E5CE)
+    static let tailBlue = Color(rgb: 0x7FA8FF)
+    static let connected = Color(rgb: 0x56E8A6)
+    static let danger = Color(rgb: 0xFF9892)
+}
+
+struct PulpitMark: View {
+    var body: some View {
+        Image(systemName: "rectangle.inset.filled.and.cursorarrow")
+            .font(.system(size: 24, weight: .semibold))
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(AppTheme.accent)
+            .accessibilityHidden(true)
+    }
+}
+
+struct PulpitBackground: View {
+    var body: some View {
+        ZStack {
+            AppTheme.ink
+            RadialGradient(colors: [Color(rgb: 0x214562).opacity(0.45), .clear],
+                           center: UnitPoint(x: 0.21, y: 0.38), startRadius: 0, endRadius: 620)
+            RadialGradient(colors: [Color(rgb: 0x17484B).opacity(0.20), .clear],
+                           center: .bottomTrailing, startRadius: 0, endRadius: 470)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+struct ActionStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .foregroundStyle(isEnabled ? Color(rgb: 0x062924) : AppTheme.accent.opacity(0.82))
+            .background(isEnabled ? AppTheme.accent : AppTheme.accent.opacity(0.14),
+                        in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .opacity(configuration.isPressed ? 0.74 : 1)
+    }
+}

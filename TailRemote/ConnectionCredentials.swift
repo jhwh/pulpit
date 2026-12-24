@@ -1,37 +1,96 @@
 import Combine
 import Foundation
+import LocalAuthentication
 
 @MainActor
 final class ConnectionCredentials: ObservableObject {
     @Published var password = ""
+    @Published private(set) var hasSavedPassword = false
+    @Published private(set) var isUnlocking = false
     @Published private(set) var errorMessage: String?
-    private let store: any RemotePasswordStoring
 
-    init(store: any RemotePasswordStoring = KeychainPasswordStore()) {
+    private let store: any RemotePasswordStoring
+    private let authorize: () async throws -> Bool
+    private var selected: RemoteCredentialKey?
+    private var requestID = UUID()
+
+    init(
+        store: any RemotePasswordStoring = KeychainPasswordStore(),
+        authorize: @escaping () async throws -> Bool = {
+            let context = LAContext()
+            return try await context.evaluatePolicy(
+                .deviceOwnerAuthentication,
+                localizedReason: "Użyj zapisanego hasła do połączenia z Makiem."
+            )
+        }
+    ) {
         self.store = store
+        self.authorize = authorize
     }
 
-    func load(for key: RemoteCredentialKey, rememberPassword: Bool) {
-        // Never carry one Mac/account's password into another connection form.
-        password = ""
+    var isReady: Bool { (!password.isEmpty || hasSavedPassword) && !isUnlocking }
+
+    func select(_ key: RemoteCredentialKey) {
+        clearEntry()
+        selected = key
+        hasSavedPassword = false
         errorMessage = nil
-        guard rememberPassword else { return }
+        guard !key.hostname.isEmpty, !key.username.isEmpty else { return }
         do {
-            password = try store.password(for: key) ?? ""
+            hasSavedPassword = try store.contains(key)
         } catch {
-            errorMessage = "Couldn’t load the saved password. You can enter it again."
+            errorMessage = "Nie można odczytać pęku kluczy. Wpisz hasło ręcznie."
+        }
+    }
+
+    func clearEntry() {
+        requestID = UUID()
+        isUnlocking = false
+        password = ""
+    }
+
+    func resolve(for key: RemoteCredentialKey) async -> String? {
+        guard key == selected, isReady else { return nil }
+        errorMessage = nil
+        if !password.isEmpty { return password }
+        let currentID = requestID
+        isUnlocking = true
+        defer { if currentID == requestID { isUnlocking = false } }
+        do {
+            guard try await authorize(), currentID == requestID, key == selected else { return nil }
+            guard let saved = try store.password(for: key), !saved.isEmpty else {
+                hasSavedPassword = false
+                errorMessage = "Brak hasła w pęku kluczy. Wpisz je ponownie."
+                return nil
+            }
+            return saved
+        } catch {
+            guard currentID == requestID else { return nil }
+            if let local = error as? LAError, [.userCancel, .systemCancel, .appCancel].contains(local.code) {
+                return nil
+            }
+            errorMessage = "Nie udało się potwierdzić tożsamości. Wpisz hasło ręcznie lub skonfiguruj kod urządzenia."
+            return nil
         }
     }
 
     @discardableResult
-    func forget(for key: RemoteCredentialKey) -> Bool {
+    func forget(for key: RemoteCredentialKey, allAccounts: Bool = false) -> Bool {
+        guard selected == key else { return false }
         do {
-            try store.removePassword(for: key)
+            if allAccounts {
+                try store.removePasswords(hostname: key.hostname, port: key.port)
+                password = ""
+            } else {
+                try store.removePassword(for: key)
+            }
+            requestID = UUID()
+            isUnlocking = false
+            hasSavedPassword = false
             errorMessage = nil
-            // Keep the current form entry usable for this connection only.
             return true
         } catch {
-            errorMessage = "Couldn’t remove the saved password. Please try again."
+            errorMessage = "Nie udało się usunąć hasła z pęku kluczy."
             return false
         }
     }
