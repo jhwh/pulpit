@@ -18,14 +18,14 @@ NETWORK = ipaddress.IPv4Network("100.64.0.0/10")
 def profile(status, username, name):
     machine = status.get("Self") or {}
     if status.get("BackendState") != "Running" or not machine.get("Online"):
-        raise ValueError("Połącz Maca z Tailscale i spróbuj ponownie.")
+        raise ValueError("Connect your Mac to Tailscale and try again.")
     host = next((ip for ip in machine.get("TailscaleIPs", [])
                  if ipaddress.ip_address(ip) in NETWORK), None)
     if not host:
-        raise ValueError("Ten Mac nie ma adresu IPv4 Tailscale.")
+        raise ValueError("This Mac has no Tailscale IPv4 address.")
     # Only a small, single-line alphabet is safe in a generated xcconfig.
     if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,63}", username):
-        raise ValueError("Wpisz nazwę użytkownika ręcznie na iPadzie.")
+        raise ValueError("Enter your username manually on the iPad.")
     if not re.fullmatch(r"[\w .’-]{1,64}", name):
         name = "Mac"
     return f"PULPIT_HOST = {host}\nPULPIT_NAME = {name}\nPULPIT_USER = {username}\n"
@@ -40,11 +40,11 @@ def main():
     with tempfile.NamedTemporaryFile(mode="w", dir=dest.parent, delete=False) as out:
         out.write(config)
     os.replace(out.name, dest)
-    print("Zapisano profil Maca w Config/Local.xcconfig. Plik nie zawiera hasła.")
+    print("Mac profile saved to Config/Local.xcconfig. It contains no password.")
 
 
 if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, subprocess.SubprocessError) as error:
-        sys.exit(f"Nie udało się przygotować profilu. {error}")
+        sys.exit(f"Couldn’t create the Mac profile. {error}")

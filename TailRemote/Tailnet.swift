@@ -66,9 +66,9 @@ enum Tailnet {
         return false
     }
 
-    static let routeHint = "Włącz Tailscale na iPadzie. Sprawdź, czy oba urządzenia są w tej samej sieci Tailscale."
-    static let addressHint = "Skopiuj adres IPv4 Maca z Tailscale (100.64.x.x – 100.127.x.x)."
-    static let sharingHint = "Sprawdź, czy Mac jest wybudzony i ma włączone Udostępnianie ekranu. Tailscale musi zezwalać na połączenie z portem 5900."
+    static let routeHint = "Turn on Tailscale and make sure both devices are on the same Tailscale network."
+    static let addressHint = "Copy your Mac’s IPv4 address from Tailscale (100.64.x.x to 100.127.x.x)."
+    static let sharingHint = "Make sure your Mac is awake and Screen Sharing is on. Check that Tailscale allows access to port 5900."
 
     static func localMac(in info: [String: Any]? = Bundle.main.infoDictionary) -> SavedMac? {
         guard let host = info?["PulpitHost"] as? String, let ip = address(host),

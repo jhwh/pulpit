@@ -58,7 +58,7 @@ struct CredentialTestView: View {
                     }
                     .frame(width: 1280, height: 800)
                     .overlay(alignment: .top) {
-                        Text("Pulpit testowy").font(.body.bold()).padding(12)
+                        Text("Demo Desktop").font(.body.bold()).padding(12)
                             .frame(maxWidth: .infinity).foregroundStyle(.white).background(.black.opacity(0.35))
                     }
                     let renderer = ImageRenderer(content: wallpaper)

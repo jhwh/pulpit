@@ -22,25 +22,25 @@ final class PadFlowTests: XCTestCase {
         waitForLayout(landscape: true)
         XCTAssertTrue(password.isHittable)
         XCTAssertGreaterThan(app.frame.width, app.frame.height)
-        capture("Logowanie")
+        capture("SignIn")
         password.tap()
         password.typeText("synthetic-login\n")
         let keyboard = app.buttons["remote-keyboard"]
         XCTAssertTrue(keyboard.waitForExistence(timeout: 6))
         XCTAssertTrue(app.buttons["disconnect"].isHittable)
-        capture("Pulpit")
+        capture("Desktop")
         app.buttons["touch-mode"].tap()
-        XCTAssertTrue(app.buttons["touch-mode"].label.contains("Gładzik"))
+        XCTAssertTrue(app.buttons["touch-mode"].label.contains("Trackpad"))
         app.buttons["shortcuts"].tap()
         let spotlight = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Spotlight'")).firstMatch
         XCTAssertTrue(spotlight.waitForExistence(timeout: 3))
-        capture("Skroty")
+        capture("Shortcuts")
         spotlight.tap()
         app.buttons["tools"].tap()
-        let hide = app.buttons["Ukryj pasek"]
+        let hide = app.buttons["Hide Toolbar"]
         XCTAssertTrue(hide.waitForExistence(timeout: 3))
         XCTAssertTrue(hide.isHittable)
-        capture("Opcje")
+        capture("Options")
         hide.tap()
         let show = app.buttons["show-tools"]
         XCTAssertTrue(show.waitForExistence(timeout: 3))
@@ -48,12 +48,12 @@ final class PadFlowTests: XCTestCase {
         XCTAssertTrue(keyboard.waitForExistence(timeout: 3))
         keyboard.tap()
         if app.keyboards.firstMatch.waitForExistence(timeout: 3) {
-            capture("Pisanie")
+            capture("Keyboard")
             XCTAssertLessThanOrEqual(keyboard.frame.maxY, app.keyboards.firstMatch.frame.minY + 1)
             app.buttons["shortcuts"].tap()
             XCTAssertTrue(spotlight.waitForExistence(timeout: 3))
             XCTAssertTrue(spotlight.isHittable)
-            capture("SkrotyPisanie")
+            capture("ShortcutsWithKeyboard")
             spotlight.tap()
             XCTAssertTrue(app.keyboards.firstMatch.exists)
         }
@@ -63,7 +63,7 @@ final class PadFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["disconnect"].waitForExistence(timeout: 3))
         let pad = app.otherElements["portrait-trackpad"]
         XCTAssertTrue(pad.waitForExistence(timeout: 3))
-        capture("Pion")
+        capture("PortraitTrackpad")
         pad.swipeRight()
         app.buttons["pad-left"].tap()
         app.buttons["pad-right"].tap()
@@ -85,7 +85,7 @@ final class PadFlowTests: XCTestCase {
         password.typeText("synthetic-login\n")
         let mode = app.buttons["touch-mode"]
         XCTAssertTrue(mode.waitForExistence(timeout: 6))
-        XCTAssertEqual(mode.label, "Gładzik")
+        XCTAssertEqual(mode.label, "Trackpad")
         let keyboard = app.buttons["remote-keyboard"]
         keyboard.tap()
         XCTAssertTrue(app.buttons["disconnect"].isHittable)
@@ -104,10 +104,10 @@ final class PadFlowTests: XCTestCase {
         XCTAssertTrue(addMac.waitForExistence(timeout: 6))
         let help = app.staticTexts["setup-instructions"]
         XCTAssertTrue(help.label.contains("whoami"))
-        XCTAssertTrue(help.label.hasSuffix("w Terminalu na Macu."))
+        XCTAssertTrue(help.label.hasSuffix("to find your username."))
         XCTAssertLessThan(help.frame.maxY, addMac.frame.minY)
         XCTAssertTrue(app.buttons["import-macs"].isHittable)
-        capture("Konfiguracja")
+        capture("Setup")
         addMac.tap()
         let save = app.buttons["save-mac"]
         XCTAssertTrue(save.waitForExistence(timeout: 3))
@@ -131,8 +131,8 @@ final class PadFlowTests: XCTestCase {
         XCTAssertEqual(user.value as? String, "tester")
         XCTAssertTrue(app.staticTexts["100.77.0.11"].exists)
         picker.tap()
-        app.buttons.matching(NSPredicate(format: "label == %@", "Usuń profil")).firstMatch.tap()
-        let remove = app.buttons["Usuń z urządzenia"]
+        app.buttons.matching(NSPredicate(format: "label == %@", "Remove Mac")).firstMatch.tap()
+        let remove = app.buttons["Remove from Device"]
         XCTAssertTrue(remove.waitForExistence(timeout: 3))
         remove.tap()
         XCTAssertTrue(addMac.waitForExistence(timeout: 4))
@@ -144,11 +144,11 @@ final class PadFlowTests: XCTestCase {
         app.launch()
         let help = app.buttons["help"]
         XCTAssertTrue(help.waitForExistence(timeout: 6))
-        capture("LogowaniePion")
+        capture("PortraitSignIn")
         help.tap()
-        let done = app.buttons["Gotowe"]
+        let done = app.buttons["Done"]
         XCTAssertTrue(done.waitForExistence(timeout: 3))
-        capture("Pomoc")
+        capture("Help")
         done.tap()
         app.buttons["mac-picker"].tap()
         app.buttons["add-mac"].tap()
@@ -160,7 +160,7 @@ final class PadFlowTests: XCTestCase {
         ip.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "192.168.10.1".count))
         ip.typeText("100.77.0.11")
         XCTAssertTrue(app.buttons["save-mac"].isEnabled)
-        app.buttons["Anuluj"].tap()
+        app.buttons["Cancel"].tap()
         XCTAssertFalse(app.buttons["connect-to-mac"].isEnabled)
     }
 

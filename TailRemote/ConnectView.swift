@@ -85,9 +85,9 @@ struct ConnectView: View {
         }
         .sheet(isPresented: $showsHelp) { HelpView() }
         .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.json], onCompletion: importFile)
-        .confirmationDialog("Usunąć profil i wszystkie hasła zapisane dla tego Maca?", isPresented: $deleting, titleVisibility: .visible) {
-            Button("Usuń z urządzenia", role: .destructive, action: deleteSelected)
-            Button("Anuluj", role: .cancel) {}
+        .confirmationDialog("Remove this Mac and all its saved passwords?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Remove from Device", role: .destructive, action: deleteSelected)
+            Button("Cancel", role: .cancel) {}
         }
     }
 
@@ -97,7 +97,7 @@ struct ConnectView: View {
             Text("Pulpit").font(.title2.weight(.bold))
             Spacer()
             Button { showsHelp = true } label: {
-                Label("Pomoc", systemImage: "questionmark.circle")
+                Label("Help", systemImage: "questionmark.circle")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.muted)
                     .padding(.horizontal, 12).frame(minHeight: 44)
@@ -115,7 +115,7 @@ struct ConnectView: View {
                 .padding(.bottom, compact ? 18 : 30)
             if let selected {
                 Menu {
-                    Section("Moje komputery") {
+                    Section("My Macs") {
                         ForEach(savedMacs.macs) { mac in
                             Button { select(mac) } label: {
                                 Label(mac.name, systemImage: selected.id == mac.id ? "checkmark" : "laptopcomputer")
@@ -123,10 +123,10 @@ struct ConnectView: View {
                             .accessibilityIdentifier("saved-mac-\(mac.id)")
                         }
                     }
-                    Button("Edytuj profil", systemImage: "pencil") { draft = selected }
+                    Button("Edit Mac", systemImage: "pencil") { draft = selected }
                     addButton
                     importButton
-                    Button("Usuń profil", systemImage: "trash", role: .destructive) { deleting = true }
+                    Button("Remove Mac", systemImage: "trash", role: .destructive) { deleting = true }
                 } label: {
                     HStack(spacing: 10) {
                         Text(selected.name).lineLimit(2).multilineTextAlignment(.center)
@@ -152,10 +152,10 @@ struct ConnectView: View {
                     probe.check(host)
                 } label: {
                     switch probe.status {
-                    case .idle: Label("Sprawdź połączenie", systemImage: "waveform.path.ecg")
+                    case .idle: Label("Check Connection", systemImage: "waveform.path.ecg")
                     case .checking: ProgressView().controlSize(.small)
-                    case .available: Label("Udostępnianie działa", systemImage: "checkmark.circle.fill")
-                    case .failed: Label("Sprawdź ponownie", systemImage: "arrow.clockwise")
+                    case .available: Label("Screen Sharing is available", systemImage: "checkmark.circle.fill")
+                    case .failed: Label("Check Again", systemImage: "arrow.clockwise")
                     }
                 }
                 .disabled(probe.status == .checking)
@@ -171,20 +171,20 @@ struct ConnectView: View {
     }
 
     private var addButton: some View {
-        Button("Dodaj Maca", systemImage: "plus") {
+        Button("Add a Mac", systemImage: "plus") {
             draft = SavedMac(hostname: "", name: "", username: "")
         }.accessibilityIdentifier("add-mac")
     }
 
     private var importButton: some View {
-        Button("Importuj listę Maców", systemImage: "square.and.arrow.down") { showsImporter = true }
+        Button("Import Macs", systemImage: "square.and.arrow.down") { showsImporter = true }
             .accessibilityIdentifier("import-macs")
     }
 
     private var firstSetup: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Dodaj swojego Maca").font(.title.bold())
-            Text("W Tailscale skopiuj adres IPv4 Maca. Nazwę konta sprawdzisz poleceniem **whoami** w Terminalu na Macu.")
+            Text("Add your Mac").font(.title.bold())
+            Text("Copy your Mac’s IPv4 address from Tailscale. Run **whoami** in Terminal on your Mac to find your username.")
                 .foregroundStyle(AppTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("setup-instructions")
@@ -202,12 +202,12 @@ struct ConnectView: View {
 
     private func loginCard(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 21) {
-            Text("Logowanie do Maca")
+            Text("Sign in to your Mac")
                 .font(.system(.title2, design: .default, weight: .semibold))
             VStack(alignment: .leading, spacing: 9) {
-                fieldLabel("Użytkownik")
+                fieldLabel("Username")
                 field("person") {
-                    TextField("Nazwa konta", text: $username)
+                    TextField("Mac username", text: $username)
                         .accessibilityIdentifier("remote-username")
                         .textContentType(.username)
                         .textInputAutocapitalization(.never)
@@ -218,9 +218,9 @@ struct ConnectView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 9) {
-                fieldLabel("Hasło")
+                fieldLabel("Password")
                 field("lock") {
-                    SecureField(credentials.hasSavedPassword ? "Zapisane w pęku kluczy" : "Hasło do Maca",
+                    SecureField(credentials.hasSavedPassword ? "Saved in Keychain" : "Mac login password",
                                 text: $credentials.password)
                         .accessibilityIdentifier("remote-password")
                         .textContentType(passwordContentType)
@@ -229,11 +229,11 @@ struct ConnectView: View {
                         .onSubmit(connect)
                     if credentials.hasSavedPassword && credentials.password.isEmpty {
                         Image(systemName: "key.fill")
-                            .foregroundStyle(AppTheme.accent).accessibilityLabel("Zapisane hasło")
+                            .foregroundStyle(AppTheme.accent).accessibilityLabel("Saved password")
                     }
                 }
             }
-            Toggle("Zapamiętaj hasło", isOn: Binding(get: { rememberPassword }, set: setRemember))
+            Toggle("Remember password", isOn: Binding(get: { rememberPassword }, set: setRemember))
                 .font(.subheadline.weight(.medium))
                 .accessibilityIdentifier("remember-password")
                 .tint(Color(rgb: 0x228575))
@@ -243,7 +243,7 @@ struct ConnectView: View {
             Button(action: connect) {
                 HStack(spacing: 10) {
                     if credentials.isUnlocking { ProgressView() }
-                    Text("Połącz z Makiem")
+                    Text("Connect to Mac")
                     Image(systemName: "arrow.right")
                 }
             }
@@ -251,7 +251,7 @@ struct ConnectView: View {
             .buttonStyle(ActionStyle())
             .accessibilityIdentifier("connect-to-mac")
             if rememberPassword {
-                Label("Zapisane hasło wymaga potwierdzenia tożsamości na tym urządzeniu.", systemImage: "lock.shield")
+                Label("You’ll need to verify your identity on this device to use the saved password.", systemImage: "lock.shield")
                     .font(.footnote).foregroundStyle(AppTheme.muted)
             }
         }
@@ -290,7 +290,7 @@ struct ConnectView: View {
         savedMacs.seedIfNeeded(localMac)
         if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
             do { try savedMacs.importPendingFile(at: documents.appendingPathComponent("TailscaleMacs.json")) }
-            catch { formError = "Nie można odczytać listy Maców." }
+            catch { formError = "Couldn’t read the list of Macs." }
         }
         if let current = selected ?? savedMacs.macs.first { select(current) }
     }
@@ -323,7 +323,7 @@ struct ConnectView: View {
             formError = nil
             if let current = selected ?? savedMacs.macs.first { select(current) }
         } catch {
-            formError = "Wybierz plik z listą Maców i adresami IPv4 Tailscale."
+            formError = "Choose a file that lists Macs and their Tailscale IPv4 addresses."
         }
     }
 

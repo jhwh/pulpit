@@ -10,33 +10,33 @@ struct MacEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Nazwa, np. MacBook Pro", text: $mac.name)
+                    TextField("Name, e.g. MacBook Pro", text: $mac.name)
                         .accessibilityIdentifier("mac-name")
-                    TextField("Adres IPv4 z Tailscale", text: $mac.hostname)
+                    TextField("Tailscale IPv4 address", text: $mac.hostname)
                         .accessibilityIdentifier("mac-address")
                         .keyboardType(.numbersAndPunctuation)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .disabled(editing)
-                    TextField("Użytkownik Maca", text: $mac.username)
+                    TextField("Mac username", text: $mac.username)
                         .accessibilityIdentifier("mac-user")
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                } header: { Text("Komputer") } footer: {
-                    Text(editing ? "Aby użyć innego adresu, dodaj nowy profil. Hasło jest przypisane do adresu i użytkownika."
+                } header: { Text("Mac") } footer: {
+                    Text(editing ? "To use a different address, add a new Mac. Each saved password belongs to one address and username."
                                 : Tailnet.addressHint)
                 }
-                Section("Na Macu") {
-                    Text("W Ustawieniach systemowych wybierz Ogólne → Udostępnianie i włącz Udostępnianie ekranu dla swojego konta.")
-                    Text("Krótką nazwę użytkownika wyświetlisz w Terminalu poleceniem whoami.")
+                Section("On your Mac") {
+                    Text("Open System Settings → General → Sharing and turn on Screen Sharing for your account.")
+                    Text("Run whoami in Terminal to find your Mac username.")
                 }
             }
-            .navigationTitle(editing ? "Edytuj profil" : "Dodaj Maca")
+            .navigationTitle(editing ? "Edit Mac" : "Add a Mac")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Anuluj") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Zapisz") {
+                    Button("Save") {
                         mac.hostname = SavedMac.normalize(mac.hostname)
                         mac.username = mac.username.trimmingCharacters(in: .whitespacesAndNewlines)
                         mac.name = mac.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -58,22 +58,22 @@ struct HelpView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Pierwsze połączenie") {
-                    step("1.circle.fill", "Włącz Tailscale", "Połącz Maca i iPada z tą samą siecią Tailscale. Wybierz na iPadzie adres IPv4 Maca z listy urządzeń.")
-                    step("2.circle.fill", "Włącz Udostępnianie ekranu", "Na Macu otwórz Ustawienia systemowe → Ogólne → Udostępnianie. Kliknij ⓘ obok Udostępniania ekranu. Wybierz „Tylko ci użytkownicy” i dodaj swoje konto. Zostaw wyłączone osobne hasło VNC.")
-                    step("3.circle.fill", "Zaloguj się do Maca", "Użyj krótkiej nazwy konta z polecenia whoami i hasła odblokowującego Maca. Opcjonalnie zapisz hasło w pęku kluczy tego urządzenia.")
+                Section("Your first connection") {
+                    step("1.circle.fill", "Connect to Tailscale", "Connect both devices to the same Tailscale network. In the Tailscale app, copy your Mac’s IPv4 address from the device list.")
+                    step("2.circle.fill", "Turn on Screen Sharing", "On your Mac, open System Settings → General → Sharing. Turn on Screen Sharing and click ⓘ next to it. Select “Only these users” and add your account. Leave the separate VNC password off.")
+                    step("3.circle.fill", "Sign in to your Mac", "Run whoami in Terminal on your Mac. Use that username and your Mac login password. You can save the password in Keychain on this device.")
                 }
-                Section("Sterowanie") { GestureHelp() }
-                Section("Gdy połączenie nie działa") {
-                    Text("Kliknij „Sprawdź połączenie”. Sprawdź zasilanie i stan uśpienia Maca, Tailscale na obu urządzeniach oraz dostęp do TCP 5900 w sieci Tailscale.")
-                    Text("Włączenie Udostępniania ekranu może też udostępnić usługę w lokalnym Wi-Fi. Nie przekierowuj portu 5900 na routerze.")
-                    Text("Osoby przy Macu mogą widzieć Twoje działania. Przejście aplikacji w tło kończy połączenie, ale nie blokuje Maca.")
+                Section("Controls") { GestureHelp() }
+                Section("Troubleshooting") {
+                    Text("Tap Check Connection. Make sure your Mac is awake, Tailscale is connected on both devices, and your network allows TCP port 5900.")
+                    Text("Screen Sharing may also be reachable over local Wi-Fi. Do not forward port 5900 on your router.")
+                    Text("Anyone near your Mac can see what you do. Switching away from Pulpit disconnects the session and leaves the Mac unlocked.")
                 }
             }
-            .navigationTitle("Pomoc")
+            .navigationTitle("Help")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Gotowe") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
         .tint(AppTheme.accent)
@@ -92,13 +92,13 @@ struct HelpView: View {
 
 struct GestureHelp: View {
     var body: some View {
-        Label("Dotyk — stuknij w wybrane miejsce, aby kliknąć.", systemImage: "hand.tap")
-        Label("Gładzik — przesuń palec, aby poruszyć kursorem. Stuknij w dowolnym miejscu, aby kliknąć.", systemImage: "rectangle.and.hand.point.up.left")
-        Label("Przytrzymaj, a następnie przesuń palec, aby przeciągnąć element.", systemImage: "hand.draw")
-        Label("Stuknij dwoma palcami, aby kliknąć prawym przyciskiem.", systemImage: "hand.tap")
-        Label("Przesuwaj dwa palce, aby przewijać. Po powiększeniu ten gest przesuwa widok.", systemImage: "arrow.up.and.down")
-        Label("Rozsuń palce, aby powiększyć pulpit. Użyj przycisku dopasowania, aby wrócić do całego obrazu.", systemImage: "arrow.up.left.and.arrow.down.right")
-        Label("W pionie użyj dolnego gładzika, aby palcem nie zasłaniać obrazu. Możesz go wyłączyć w opcjach pulpitu.", systemImage: "ipad")
-        Label("Włącz klawiaturę ekranową na pasku. Skróty przechwytywane przez iPadOS znajdziesz w menu ⌘.", systemImage: "keyboard")
+        Label("In Direct Touch mode, tap where you want to click.", systemImage: "hand.tap")
+        Label("In Trackpad mode, drag a finger to move the pointer. Tap anywhere to click.", systemImage: "rectangle.and.hand.point.up.left")
+        Label("Touch and hold, then move your finger to drag an item.", systemImage: "hand.draw")
+        Label("Tap with two fingers to right-click.", systemImage: "hand.tap")
+        Label("Drag with two fingers to scroll. When zoomed in, this gesture pans the desktop.", systemImage: "arrow.up.and.down")
+        Label("Spread two fingers to zoom in. Tap Fit to Screen to see the entire desktop.", systemImage: "arrow.up.left.and.arrow.down.right")
+        Label("In portrait, use the lower trackpad to keep the screen in view. You can turn it off in Desktop Options.", systemImage: "ipad")
+        Label("Tap the keyboard icon to type. Open the ⌘ menu to send shortcuts that iPadOS handles locally.", systemImage: "keyboard")
     }
 }

@@ -16,13 +16,13 @@ enum RemoteConnectionState: Equatable {
 
     var statusText: String {
         switch self {
-        case .idle: return "Gotowe"
-        case .connecting: return "Łączenie z Makiem"
-        case .authenticating: return "Logowanie na Macu"
-        case .loadingDesktop: return "Wczytywanie pulpitu"
-        case .connected: return "Połączono"
-        case .disconnecting: return "Rozłączanie"
-        case .disconnected: return "Rozłączono"
+        case .idle: return "Ready"
+        case .connecting: return "Connecting to Mac"
+        case .authenticating: return "Signing in"
+        case .loadingDesktop: return "Loading desktop"
+        case .connected: return "Connected"
+        case .disconnecting: return "Disconnecting"
+        case .disconnected: return "Disconnected"
         }
     }
 }
@@ -44,7 +44,7 @@ final class VNCSession: NSObject, ObservableObject, VNCConnectionDelegate, Remot
     private var pressedButtons: Set<VNCMouseButton> = []
     private let routeIsAvailable: (String) -> Bool
     private(set) var computerName = ""
-    private static let authenticationHint = "Mac nie zaoferował logowania kontem macOS. Włącz Udostępnianie ekranu i zezwól na dostęp swojemu użytkownikowi."
+    private static let authenticationHint = "The Mac didn’t offer macOS account sign-in. Turn on Screen Sharing and allow access for your account."
 
     private var framebuffer: VNCFramebuffer?
     private var username = ""
@@ -90,7 +90,7 @@ final class VNCSession: NSObject, ObservableObject, VNCConnectionDelegate, Remot
         guard routeIsAvailable(hostname) else { lastError = Tailnet.routeHint; return }
         guard !username.isEmpty, !password.isEmpty, username.utf8.count <= 63, password.utf8.count <= 63,
               !username.utf8.contains(0), !password.utf8.contains(0) else {
-            lastError = "Wpisz login i hasło Maca. Każde może mieć maksymalnie 63 bajty w UTF-8."
+            lastError = "Enter your Mac username and password. Each can be up to 63 UTF-8 bytes."
             return
         }
         connectionStartedAt = CACurrentMediaTime()
@@ -151,7 +151,7 @@ final class VNCSession: NSObject, ObservableObject, VNCConnectionDelegate, Remot
             do { try await Task.sleep(for: duration) } catch { return }
             guard let self, self.showsRemoteScreen, self.state != .connected else { return }
             self.lastError = self.state == .loadingDesktop
-                ? "Mac nie przesłał obrazu. Spróbuj ponownie lub zmniejsz rozdzielczość na Macu."
+                ? "The Mac didn’t send a desktop image. Try again or lower the display resolution on your Mac."
                 : Tailnet.sharingHint
             self.disconnect()
         }
@@ -279,7 +279,7 @@ final class VNCSession: NSObject, ObservableObject, VNCConnectionDelegate, Remot
         do {
             try passwordStore.save(password, for: key)
         } catch {
-            credentialStorageError = "Połączono, ale nie udało się zapisać hasła na tym urządzeniu."
+            credentialStorageError = "Connected, but the password couldn’t be saved on this device."
         }
     }
 
@@ -326,10 +326,10 @@ final class VNCSession: NSObject, ObservableObject, VNCConnectionDelegate, Remot
                 if self.lastError == nil {
                     if let error = connectionState.error as? VNCError, error.isAuthenticationError {
                         self.lastError = self.sentAppleCredentials
-                            ? "Logowanie nie powiodło się. Sprawdź konto, hasło Maca i listę użytkowników z dostępem."
+                            ? "Sign-in failed. Check your username, Mac login password and the list of allowed users."
                             : Self.authenticationHint
                     } else {
-                        self.lastError = self.framebufferImage == nil ? Tailnet.sharingHint : "Połączenie zostało przerwane. Możesz połączyć się ponownie."
+                        self.lastError = self.framebufferImage == nil ? Tailnet.sharingHint : "The connection was lost. You can reconnect."
                     }
                 }
                 self.disconnect()

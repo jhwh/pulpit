@@ -214,13 +214,13 @@ final class VNCSessionTests: XCTestCase {
         session.connection(first, stateDidChange: .disconnected(error:
             VNCError.authentication(.serverOfferedNoAuthTypes(reason: nil))))
         await drainCallbacks()
-        XCTAssertTrue(session.lastError?.contains("nie zaoferował") == true)
+        XCTAssertTrue(session.lastError?.contains("didn’t offer") == true)
         let second = connect()
         _ = await credential(from: second)
         session.connection(second, stateDidChange: .disconnected(error:
             VNCError.authentication(.ardAuthenticationFailed)))
         await drainCallbacks()
-        XCTAssertTrue(session.lastError?.contains("Sprawdź konto") == true)
+        XCTAssertTrue(session.lastError?.contains("Check your username") == true)
     }
 
     func testResizeTimesOutIfNoNewFrameArrives() async throws {
@@ -241,7 +241,7 @@ final class VNCSessionTests: XCTestCase {
         let observer = session.$state.filter { $0 == .disconnected }.sink { _ in disconnected.fulfill() }
         defer { observer.cancel() }
         await fulfillment(of: [disconnected], timeout: 3)
-        XCTAssertTrue(session.lastError?.contains("nie przesłał obrazu") == true)
+        XCTAssertTrue(session.lastError?.contains("didn’t send a desktop image") == true)
         XCTAssertFalse(session.showsRemoteScreen)
     }
 

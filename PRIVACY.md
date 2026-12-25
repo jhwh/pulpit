@@ -1,17 +1,19 @@
-# Prywatność w aplikacji Pulpit
+# Privacy in Pulpit
 
-Pulpit jest niezależnym forkiem TailRemote dla iPada. Nie ma własnego konta, usługi pośredniczącej ani modułu analitycznego. Korzysta z tunelu zestawionego przez aplikację [Tailscale](https://tailscale.com/privacy-policy) i z systemowego udostępniania ekranu macOS.
+Pulpit is an independent fork of TailRemote. It uses macOS Screen Sharing over the tunnel established by the [Tailscale app](https://tailscale.com/privacy-policy). Pulpit has no account system, relay service or analytics of its own.
 
-## Co zapisuje aplikacja
+## On your iPad
 
-- Nazwa, adres IPv4 Maca, krótka nazwa użytkownika i ustawienia sterowania trafiają do preferencji aplikacji na iPadzie. Mogą być częścią kopii zapasowej urządzenia.
-- Hasło jest domyślnie używane tylko do bieżącego logowania. Po włączeniu „Zapamiętaj hasło” Pulpit zapisuje je w pęku kluczy dopiero po udanym logowaniu. Element jest dostępny na odblokowanym urządzeniu, bez synchronizacji z innymi urządzeniami. Przy użyciu zapisanej wartości aplikacja prosi o potwierdzenie tożsamości przez iPadOS.
-- Wyłączenie „Zapamiętaj hasło” usuwa hasło dla wybranego konta. Usunięcie profilu czyści hasła wszystkich kont tego Maca w Pulpicie. Zrób to przed odinstalowaniem aplikacji, gdyż pęk kluczy może przeżyć reinstalację.
-- Obraz i zdarzenia sterowania są przetwarzane w pamięci. Pulpit nie nagrywa sesji. Zasłania widok po utracie aktywności i rozłącza sesję po przejściu w tło. Nie synchronizuje schowka.
-- Aplikacja zapisuje w logu systemowym etapy nawiązywania połączenia i ich czas. Diagnostyka systemowa i narzędzia deweloperskie mogą zawierać dodatkowe informacje o sieci i urządzeniach.
+- **Mac profiles and preferences.** Pulpit stores each Mac’s name, IPv4 address, short username and your control preferences in app settings. These settings may be included in device backups.
+- **Passwords.** By default, Pulpit uses your password for the current sign-in only. If you turn on **Remember password**, Pulpit saves it to Keychain after a successful login. The entry is specific to the address, port and username. It’s available only when this device is unlocked and doesn’t sync to other devices. Pulpit asks iPadOS to verify your identity before using a saved password.
+- **Removing passwords.** Turn off **Remember password** to delete the saved password for the selected account. Choose **Remove Mac** to remove the profile and all passwords that Pulpit saved for that Mac. Do this before uninstalling Pulpit because Keychain entries can survive reinstallation.
+- **Remote sessions.** Pulpit processes the desktop image and input events in memory. It doesn’t record sessions or sync clipboards. The app covers the desktop when it becomes inactive and disconnects when it enters the background.
+- **Diagnostics.** Pulpit logs connection stages and timings to the system log. System diagnostics and development tools may include additional network and device information.
 
-## Pliki na Macu
+## On your Mac
 
-Plik `Config/Local.xcconfig` zawiera adres, nazwę Maca i login, które trafiają także do pakietu aplikacji. `Config/Signing.xcconfig` wskazuje zespół Apple i może określać identyfikator aplikacji. Oba są pomijane przez Git. Te pliki i gotową aplikację z prywatnym profilem zachowaj dla siebie. Do publicznej kompilacji usuń dane lokalne z konfiguracji.
+The optional `Config/Local.xcconfig` file contains the Mac’s name, address and username. Xcode embeds these values in the app bundle. `Config/Signing.xcconfig` specifies your Apple team and can override the bundle identifier. Git ignores both files. Keep them and any builds that contain a personal profile private. Use a clean checkout without the local profile for a public build.
 
-Opcjonalny eksport `TailscaleMacs.json` zawiera dane komputerów z sieci. Po ręcznym imporcie usuń źródłową kopię, kiedy przestanie być potrzebna. Jeśli aplikacja odnajdzie plik o tej nazwie we własnym katalogu Documents, usunie tę kopię po pomyślnym imporcie.
+## Importing Macs
+
+An optional `TailscaleMacs.json` export contains information about computers on your Tailscale network. Delete the original file after a manual import when you no longer need it. If Pulpit finds a file with that name in its own Documents directory, it deletes that copy after a successful import.

@@ -34,12 +34,12 @@ final class ScreenSharingProbe: ObservableObject {
                             if data?.starts(with: "RFB ".utf8) == true {
                                 self.finish(.available)
                             } else {
-                                self.finish(.failed("Mac odpowiada, ale usługa nie zgłosiła protokołu udostępniania ekranu."))
+                                self.finish(.failed("The Mac responded, but Screen Sharing didn’t answer as expected."))
                             }
                         }
                     }
                 case .failed(.posix(.ECONNREFUSED)):
-                    self.finish(.failed("Mac odrzucił połączenie. Włącz Udostępnianie ekranu w ustawieniach macOS."))
+                    self.finish(.failed("The Mac refused the connection. Turn on Screen Sharing in System Settings."))
                 case .failed, .waiting:
                     self.finish(.failed(Tailnet.sharingHint))
                 default: break

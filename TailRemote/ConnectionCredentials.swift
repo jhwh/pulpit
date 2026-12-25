@@ -20,7 +20,7 @@ final class ConnectionCredentials: ObservableObject {
             let context = LAContext()
             return try await context.evaluatePolicy(
                 .deviceOwnerAuthentication,
-                localizedReason: "Użyj zapisanego hasła do połączenia z Makiem."
+                localizedReason: "Verify your identity to sign in to your Mac with the saved password."
             )
         }
     ) {
@@ -39,7 +39,7 @@ final class ConnectionCredentials: ObservableObject {
         do {
             hasSavedPassword = try store.contains(key)
         } catch {
-            errorMessage = "Nie można odczytać pęku kluczy. Wpisz hasło ręcznie."
+            errorMessage = "Couldn’t read Keychain. Enter your password manually."
         }
     }
 
@@ -60,7 +60,7 @@ final class ConnectionCredentials: ObservableObject {
             guard try await authorize(), currentID == requestID, key == selected else { return nil }
             guard let saved = try store.password(for: key), !saved.isEmpty else {
                 hasSavedPassword = false
-                errorMessage = "Brak hasła w pęku kluczy. Wpisz je ponownie."
+                errorMessage = "No password found in Keychain. Enter it again."
                 return nil
             }
             return saved
@@ -69,7 +69,7 @@ final class ConnectionCredentials: ObservableObject {
             if let local = error as? LAError, [.userCancel, .systemCancel, .appCancel].contains(local.code) {
                 return nil
             }
-            errorMessage = "Nie udało się potwierdzić tożsamości. Wpisz hasło ręcznie lub skonfiguruj kod urządzenia."
+            errorMessage = "Couldn’t verify your identity. Enter your password manually or set up a device passcode."
             return nil
         }
     }
@@ -90,7 +90,7 @@ final class ConnectionCredentials: ObservableObject {
             errorMessage = nil
             return true
         } catch {
-            errorMessage = "Nie udało się usunąć hasła z pęku kluczy."
+            errorMessage = "Couldn’t remove the password from Keychain."
             return false
         }
     }

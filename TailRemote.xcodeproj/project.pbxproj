@@ -299,11 +299,11 @@
 				};
 			};
 			buildConfigurationList = CBD55C8EEC9E392B71072BE2 /* Build configuration list for PBXProject "TailRemote" */;
-			developmentRegion = pl;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
-				pl,
+				en,
 			);
 			mainGroup = EE279A0BAEBF294119D0695D;
 			minimizedProjectReferenceProxies = 1;
@@ -417,8 +417,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Pulpit;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Potwierdź dostęp do zapisanego hasła Maca.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Pulpit łączy się z Twoim Makiem przez prywatną sieć Tailscale.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Use Face ID to unlock your saved Mac password.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Pulpit connects to your Mac through your private Tailscale network.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -451,8 +451,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Pulpit;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Potwierdź dostęp do zapisanego hasła Maca.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Pulpit łączy się z Twoim Makiem przez prywatną sieć Tailscale.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Use Face ID to unlock your saved Mac password.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Pulpit connects to your Mac through your private Tailscale network.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

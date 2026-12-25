@@ -32,9 +32,9 @@ class InstallerTests(unittest.TestCase):
 
     def test_only_selects_one_physical_mini(self):
         self.assertEqual(installer.choose_mini([self.mini] + self.others), self.mini)
-        with self.assertRaisesRegex(ValueError, "niedostępny"):
+        with self.assertRaisesRegex(ValueError, "unavailable"):
             installer.choose_mini([dict(self.mini, available=False)] + self.others)
-        with self.assertRaisesRegex(ValueError, "kilka"):
+        with self.assertRaisesRegex(ValueError, "multiple"):
             installer.choose_mini([self.mini, dict(self.mini, identifier="mini2")])
 
     @staticmethod
@@ -45,7 +45,7 @@ class InstallerTests(unittest.TestCase):
     @patch.object(installer, "output")
     def test_live_developer_mode_is_checked_for_the_correct_device(self, output):
         output.return_value = self.details(udid="phone")
-        with self.assertRaisesRegex(ValueError, "Urządzenie"):
+        with self.assertRaisesRegex(ValueError, "device changed"):
             installer.check_developer_mode(self.mini)
         output.return_value = self.details()
         installer.check_developer_mode(self.mini)
@@ -56,10 +56,10 @@ class InstallerTests(unittest.TestCase):
     @patch.object(installer, "output")
     def test_missing_menu_is_only_revealed_during_install_and_never_automatically_enabled(self, output, run, which):
         output.return_value = self.details(mode="disabled")
-        with self.assertRaisesRegex(ValueError, "Tryb dewelopera"):
+        with self.assertRaisesRegex(ValueError, "Developer Mode"):
             installer.check_developer_mode(self.mini)
         run.assert_not_called()
-        with self.assertRaisesRegex(ValueError, "Tryb dewelopera"):
+        with self.assertRaisesRegex(ValueError, "Developer Mode"):
             installer.check_developer_mode(self.mini, reveal=True)
         self.assertEqual(run.call_args.args[0], [which.return_value, "--udid", "mini1", "reveal"])
 
@@ -71,13 +71,13 @@ class InstallerTests(unittest.TestCase):
                    "ExpirationDate": datetime(2099, 1, 1)}
         output.return_value = plistlib.dumps(profile).decode()
         installer.verify_profile(Path("test.app"), "mini1", team)
-        with self.assertRaisesRegex(ValueError, "nie obejmuje"):
+        with self.assertRaisesRegex(ValueError, "does not match"):
             installer.verify_profile(Path("test.app"), "phone", team)
-        with self.assertRaisesRegex(ValueError, "nie obejmuje"):
+        with self.assertRaisesRegex(ValueError, "does not match"):
             installer.verify_profile(Path("test.app"), "mini1", "OTHERTEAM1")
         profile["ExpirationDate"] = datetime(2000, 1, 1)
         output.return_value = plistlib.dumps(profile).decode()
-        with self.assertRaisesRegex(ValueError, "wygasł"):
+        with self.assertRaisesRegex(ValueError, "expired"):
             installer.verify_profile(Path("test.app"), "mini1", team)
 
     @patch.object(installer, "install")
@@ -97,7 +97,7 @@ class InstallerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as app, patch.object(installer, "APP", Path(app)):
             info = Path(app) / "Info.plist"
             info.write_bytes(plistlib.dumps({"CFBundleIdentifier": "another-app"}))
-            with self.assertRaisesRegex(ValueError, "identyfikator"):
+            with self.assertRaisesRegex(ValueError, "bundle identifier"):
                 installer.install(self.mini, "ABCDEFGHIJ")
             self.assertEqual(run.call_count, 1)
             run.reset_mock()

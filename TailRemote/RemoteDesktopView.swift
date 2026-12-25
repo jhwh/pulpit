@@ -23,7 +23,7 @@ struct RemoteDesktopView: View {
                     ProgressView().tint(AppTheme.accent).controlSize(.large)
                     Text(session.computerName).font(.title2.bold())
                     Text(session.state.statusText).foregroundStyle(AppTheme.muted)
-                    Button("Anuluj", action: session.disconnect)
+                    Button("Cancel", action: session.disconnect)
                         .buttonStyle(.bordered)
                         .accessibilityIdentifier("disconnect")
                 }
@@ -38,11 +38,11 @@ struct RemoteDesktopView: View {
         .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $showsGestures) {
             NavigationStack {
-                List { GestureHelp() }.navigationTitle("Sterowanie")
+                List { GestureHelp() }.navigationTitle("Controls")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("Gotowe") { showsGestures = false }
+                            Button("Done") { showsGestures = false }
                         }
                     }
             }
@@ -62,7 +62,7 @@ struct RemoteDesktopView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("remote-desktop")
-                    .accessibilityLabel("Pulpit Maca")
+                    .accessibilityLabel("Mac desktop")
                 if toolbarIsVisible {
                     toolbar(width: geo.size.width).padding(.bottom, 6)
                     if showPad && !keyboardIsVisible && padHeight > 0 {
@@ -84,7 +84,7 @@ struct RemoteDesktopView: View {
                         Image(systemName: "ellipsis").font(.headline)
                             .frame(width: 46, height: 46).background(.ultraThinMaterial, in: Circle())
                     }
-                    .accessibilityLabel("Pokaż pasek narzędzi")
+                    .accessibilityLabel("Show Toolbar")
                     .accessibilityIdentifier("show-tools")
                     .padding(8)
                 }
@@ -106,29 +106,29 @@ struct RemoteDesktopView: View {
                 }.padding(.horizontal, 10)
                 separator
             }
-            tool("Klawiatura", "keyboard", "remote-keyboard", active: keyboardIsVisible) {
+            tool("Keyboard", "keyboard", "remote-keyboard", active: keyboardIsVisible) {
                 keyboardIsVisible.toggle()
             }
-            tool(directTouch ? "Dotyk" : "Gładzik", directTouch ? "hand.tap" : "rectangle.and.hand.point.up.left",
+            tool(directTouch ? "Direct Touch" : "Trackpad", directTouch ? "hand.tap" : "rectangle.and.hand.point.up.left",
                  "touch-mode", active: !directTouch) {
                 directTouch.toggle()
             }
-            .accessibilityHint("Przełącza tryb między dotykiem i gładzikiem")
+            .accessibilityHint("Switches between direct touch and trackpad mode")
             if width > 460 {
-                tool("Prawy przycisk", "cursorarrow.click.2", "secondary-click") { session.click(.right) }
-                tool("Powiększ przy kursorze", "plus.magnifyingglass", "zoom") { zoomID += 1 }
-                tool("Dopasuj pulpit", "arrow.down.right.and.arrow.up.left", "fit") { fitID += 1 }
+                tool("Right Click", "cursorarrow.click.2", "secondary-click") { session.click(.right) }
+                tool("Zoom to Pointer", "plus.magnifyingglass", "zoom") { zoomID += 1 }
+                tool("Fit to Screen", "arrow.down.right.and.arrow.up.left", "fit") { fitID += 1 }
             }
             if width > 590 {
                 separator
                 keyButton("esc", .escape)
                 keyButton("tab", .tab)
             }
-            tool("Skróty Maca", "command", "shortcuts", active: visiblePanel == .shortcuts) {
+            tool("Mac Shortcuts", "command", "shortcuts", active: visiblePanel == .shortcuts) {
                 visiblePanel = .shortcuts
             }
             .anchorPreference(key: PanelAnchor.self, value: .bounds) { visiblePanel == .shortcuts ? $0 : nil }
-            tool("Opcje pulpitu", "ellipsis.circle", "tools", active: visiblePanel == .options) {
+            tool("Desktop Options", "ellipsis.circle", "tools", active: visiblePanel == .options) {
                 visiblePanel = .options
             }
             .anchorPreference(key: PanelAnchor.self, value: .bounds) { visiblePanel == .options ? $0 : nil }
@@ -139,7 +139,7 @@ struct RemoteDesktopView: View {
             } label: {
                 glyph("power").foregroundStyle(AppTheme.danger)
             }
-            .accessibilityLabel("Rozłącz")
+            .accessibilityLabel("Disconnect")
             .accessibilityIdentifier("disconnect")
         }
         .buttonStyle(.plain)
@@ -160,7 +160,7 @@ struct RemoteDesktopView: View {
             Color.black.opacity(0.13)
                 .contentShape(Rectangle())
                 .onTapGesture { visiblePanel = nil }
-                .accessibilityLabel("Zamknij panel")
+                .accessibilityLabel("Close Panel")
                 .accessibilityAddTraits(.isButton)
             Group {
                 if panel == .shortcuts {
@@ -189,18 +189,18 @@ struct RemoteDesktopView: View {
     private func options(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             if width <= 460 {
-                option("Powiększ przy kursorze", "plus.magnifyingglass") { zoomID += 1 }
-                option("Dopasuj pulpit", "arrow.down.right.and.arrow.up.left") { fitID += 1 }
-                option("Prawy przycisk", "cursorarrow.click.2") { session.click(.right) }
+                option("Zoom to Pointer", "plus.magnifyingglass") { zoomID += 1 }
+                option("Fit to Screen", "arrow.down.right.and.arrow.up.left") { fitID += 1 }
+                option("Right Click", "cursorarrow.click.2") { session.click(.right) }
                 Divider()
             }
-            Toggle("Gładzik w pionie", isOn: $showPad).frame(minHeight: 44)
+            Toggle("Portrait Trackpad", isOn: $showPad).frame(minHeight: 44)
             Divider()
-            option("Jak sterować", "questionmark.circle") {
+            option("How to Use Controls", "questionmark.circle") {
                 keyboardIsVisible = false
                 showsGestures = true
             }
-            option("Ukryj pasek", "rectangle.compress.vertical") { toolbarIsVisible = false }
+            option("Hide Toolbar", "rectangle.compress.vertical") { toolbarIsVisible = false }
         }
         .font(.body)
         .padding(18)

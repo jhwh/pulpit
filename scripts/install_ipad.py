@@ -12,8 +12,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 DERIVED = ROOT / "build" / "Device"
 APP = DERIVED / "Build" / "Products" / "Release-iphoneos" / "TailRemote.app"
-DEVELOPER_MODE = ("Na iPadzie włącz Ustawienia → Prywatność i ochrona → Tryb dewelopera. "
-                  "Po restarcie potwierdź i odblokuj urządzenie.")
+DEVELOPER_MODE = ("On your iPad, turn on Developer Mode in Settings → Privacy & Security. "
+                  "After restarting, unlock the iPad and confirm.")
 
 
 def bundle_identifier(config_dir=ROOT / "Config"):
@@ -23,7 +23,7 @@ def bundle_identifier(config_dir=ROOT / "Config"):
     config = base + "\n" + (local.read_text() if local.exists() else "")
     values = re.findall(r"^\s*TAILREMOTE_BUNDLE_IDENTIFIER\s*=\s*(.*?)\s*$", config, re.M)
     if not values or not re.fullmatch(r"[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+", values[-1]):
-        raise ValueError("Sprawdź TAILREMOTE_BUNDLE_IDENTIFIER w plikach xcconfig.")
+        raise ValueError("Check TAILREMOTE_BUNDLE_IDENTIFIER in your xcconfig files.")
     return values[-1]
 
 
@@ -37,10 +37,10 @@ def choose_mini(devices):
     available = [d for d in minis if d.get("available")]
     if not available:
         name = minis[0]["modelName"] if len(minis) == 1 else "iPad mini"
-        raise ValueError(f"{name} jest niedostępny w Xcode. Podłącz go kablem, odblokuj i zaufaj temu Macowi.\n"
+        raise ValueError(f"{name} is unavailable in Xcode. Connect it by cable, unlock it and trust this Mac.\n"
                          + DEVELOPER_MODE)
     if len(available) != 1:
-        raise ValueError("Xcode widzi kilka iPadów mini. Pozostaw podłączony tylko docelowy lub wybierz go w Xcode.")
+        raise ValueError("Xcode found multiple iPad mini devices. Disconnect the others or select the target in Xcode.")
     return available[0]
 
 
@@ -50,7 +50,7 @@ def check_developer_mode(device, reveal=False):
     details = json.loads(output("xcrun", "devicectl", "device", "info", "details",
                                 "--device", udid, "--quiet", "--json-output", "-"))["result"]
     if details["hardwareProperties"]["udid"] != udid:
-        raise ValueError("Urządzenie zmieniło się podczas sprawdzania. Podłącz ponownie iPada mini.")
+        raise ValueError("The device changed during the check. Reconnect your iPad mini.")
     if details["deviceProperties"].get("developerModeStatus") == "enabled":
         return
     helper = shutil.which("idevicedevmodectl")
@@ -58,7 +58,7 @@ def check_developer_mode(device, reveal=False):
         # Reveal only the Settings entry. The owner enables it and confirms the restart.
         result = subprocess.run([helper, "--udid", udid, "reveal"], capture_output=True, timeout=15)
         if result.returncode == 0:
-            print("Wyświetlono opcję Tryb dewelopera. Zamknij i ponownie otwórz Ustawienia na iPadzie.")
+            print("Developer Mode is now visible. Close and reopen Settings on your iPad.")
     raise ValueError(DEVELOPER_MODE)
 
 
@@ -68,10 +68,10 @@ def verify_profile(app, udid, team):
     profile = plistlib.loads(xml.encode())
     if (udid not in profile.get("ProvisionedDevices", []) or team not in profile.get("TeamIdentifier", [])
             or profile["Entitlements"]["application-identifier"] != team + "." + bundle_identifier()):
-        raise ValueError("Profil podpisu nie obejmuje tego iPada, zespołu lub aplikacji. Sprawdź konto w Xcode.")
+        raise ValueError("The provisioning profile does not match this iPad, team or app. Check your account in Xcode.")
     expires = profile["ExpirationDate"].replace(tzinfo=timezone.utc).astimezone()
     if expires <= datetime.now(timezone.utc):
-        raise ValueError("Profil podpisu wygasł. Odnów go w Xcode.")
+        raise ValueError("The provisioning profile has expired. Renew it in Xcode.")
     return expires
 
 
@@ -80,8 +80,8 @@ def signing_team():
     config = path.read_text() if path.exists() else ""
     team = re.search(r"^\s*DEVELOPMENT_TEAM(?:\[sdk=iphoneos\*\])?\s*=\s*([A-Z0-9]{10})\s*$", config, re.M)
     if not team:
-        raise ValueError("Brak lokalnego zespołu podpisującego. Wybierz własny zespół w Xcode. "
-                         "Instrukcja jest w README.md.")
+        raise ValueError("Set your Apple development team in Config/Signing.xcconfig. "
+                         "See README.md for instructions.")
     return team[1]
 
 
@@ -90,27 +90,27 @@ def check_mac():
     try:
         status = json.loads(output(cli, "status", "--json"))
         online = status.get("BackendState") == "Running" and (status.get("Self") or {}).get("Online")
-        print("Tailscale na Macu działa." if online else "Włącz Tailscale na Macu.")
+        print("Tailscale is connected on this Mac." if online else "Connect this Mac to Tailscale.")
         config = ROOT / "Config" / "Local.xcconfig"
         if config.exists():
             profile = re.search(r"^PULPIT_HOST\s*=\s*(\S+)", config.read_text(), re.M)
             if profile and online and profile[1] not in status["Self"].get("TailscaleIPs", []):
-                raise ValueError("Adres Maca zmienił się. Odśwież profil poleceniem "
-                                 "python3 scripts/prepare-mac.py i sprawdź adres w aplikacji.")
+                raise ValueError("Your Mac’s address has changed. Refresh the profile with "
+                                 "python3 scripts/prepare-mac.py and verify the address in the app.")
         else:
-            print("Dodaj Maca w aplikacji, korzystając z jego adresu IPv4 w Tailscale.")
+            print("Add your Mac in Pulpit using its Tailscale IPv4 address.")
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
-        print("Nie udało się odczytać stanu Tailscale. Sprawdź aplikację na Macu.")
+        print("Couldn’t read the Tailscale status. Check the Tailscale app on your Mac.")
     sockets = output("/usr/sbin/netstat", "-an", "-p", "tcp")
     if any(re.search(r"\.5900\s+.*\bLISTEN\b", line) for line in sockets.splitlines()):
-        print("Mac nasłuchuje na porcie 5900. Po instalacji wybierz „Sprawdź połączenie”.")
+        print("Your Mac is listening on port 5900. After installation, tap Check Connection.")
     else:
-        print("Port 5900 jest zamknięty. Przed połączeniem włącz na Macu Udostępnianie ekranu dla swojego konta.")
+        print("Port 5900 is closed. Turn on Screen Sharing for your account on the Mac before connecting.")
 
 
 def install(device, team):
     udid = device["identifier"]
-    print("Kompiluję aplikację i podpisuję ją w Xcode. Pierwsze uruchomienie może potrwać kilka minut.", flush=True)
+    print("Building and signing Pulpit in Xcode. The first build may take a few minutes.", flush=True)
     subprocess.run([
         "xcodebuild", "-quiet", "-project", "TailRemote.xcodeproj", "-scheme", "TailRemote",
         "-onlyUsePackageVersionsFromResolvedFile", "-configuration", "Release",
@@ -119,31 +119,31 @@ def install(device, team):
         "DEVELOPMENT_TEAM=" + team, "build",
     ], cwd=ROOT, check=True)
     if plistlib.loads((APP / "Info.plist").read_bytes()).get("CFBundleIdentifier") != bundle_identifier():
-        raise ValueError("Nieoczekiwany identyfikator aplikacji. Instalacja przerwana.")
+        raise ValueError("Unexpected bundle identifier. Installation stopped.")
     expires = verify_profile(APP, udid, team)
-    print(f"Podpis zweryfikowany. Profil jest ważny do {expires:%d.%m.%Y, %H:%M %Z}.")
-    print("Instaluję Pulpit. Pozostaw iPada odblokowanego.", flush=True)
+    print(f"Signature verified. The profile expires on {expires:%Y-%m-%d at %H:%M %Z}.")
+    print("Installing Pulpit. Keep your iPad unlocked.", flush=True)
     subprocess.run(["xcrun", "devicectl", "device", "install", "app", "--device", udid, str(APP)], check=True)
     launch = subprocess.run(["xcrun", "devicectl", "device", "process", "launch", "--device", udid, bundle_identifier()])
     if launch.returncode:
-        print("Aplikacja jest zainstalowana. Odblokuj iPada i otwórz Pulpit. Jeśli iPad zgłasza brak zaufania, "
-              "wybierz Ustawienia → Ogólne → VPN i urządzenia zarządzane. Potwierdź zaufanie wyłącznie "
-              "dla swojego konta Apple, pod którym widnieje Pulpit.")
+        print("Pulpit is installed. Unlock your iPad and open the app. If you see an untrusted developer alert, "
+              "go to Settings → General → VPN & Device Management. Trust only the developer entry "
+              "for your Apple Account that lists Pulpit.")
     else:
-        print("Pulpit uruchomiony. Sprawdź Tailscale i wybierz „Sprawdź połączenie”.")
+        print("Pulpit is open. Verify that Tailscale is connected, then tap Check Connection.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Sprawdź gotowość bez kompilacji, podpisu i instalacji.")
+    parser.add_argument("--check", action="store_true", help="Check readiness without building, signing or installing the app.")
     args = parser.parse_args()
     check_mac()
     team = signing_team()
-    print("Sprawdzam połączenie iPada mini z Xcode.", flush=True)
+    print("Checking the iPad mini connection to Xcode.", flush=True)
     devices = json.loads(output("xcrun", "xcdevice", "list", "--timeout", "4"))
     device = choose_mini(devices)
     check_developer_mode(device, reveal=not args.check)
-    print("Xcode widzi urządzenie " + device["modelName"] + ".")
+    print("Xcode detected " + device["modelName"] + ".")
     if not args.check:
         install(device, team)
 
@@ -152,6 +152,6 @@ if __name__ == "__main__":
     try:
         main()
     except subprocess.CalledProcessError:
-        sys.exit("Polecenie nie powiodło się. Sprawdź komunikat powyżej i ustawienia konta Apple w Xcode.")
+        sys.exit("The command failed. Check the message above and your Apple Account settings in Xcode.")
     except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         sys.exit(str(error))

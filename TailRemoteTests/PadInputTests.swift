@@ -139,10 +139,10 @@ final class PadInputTests: XCTestCase {
         var strokes: [RemoteKeys] = []
         field.onText = { text.append($0) }
         field.onStroke = { strokes.append($0) }
-        field.insertText("Późną jesienią")
+        field.insertText("Café on Main")
         field.deleteBackward()
         field.insertText("\n")
-        XCTAssertEqual(text.joined(), "Późną jesienią")
+        XCTAssertEqual(text.joined(), "Café on Main")
         XCTAssertEqual(strokes, [RemoteKeys(.delete), RemoteKeys(.return)])
         XCTAssertTrue(field.text?.isEmpty == true)
     }

@@ -18,7 +18,7 @@ struct PortraitTrackpad: View {
                 }
                 VStack(spacing: 9) {
                     Image(systemName: "rectangle.and.hand.point.up.left").font(.title2)
-                    Text("Gładzik").font(.subheadline.weight(.medium))
+                    Text("Trackpad").font(.subheadline.weight(.medium))
                 }
                 .foregroundStyle(AppTheme.muted)
                 .padding(16)
@@ -26,14 +26,14 @@ struct PortraitTrackpad: View {
                 .accessibilityHidden(true)
                 TrackpadSurface(session: session)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Gładzik")
+                    .accessibilityLabel("Trackpad")
                     .accessibilityIdentifier("portrait-trackpad")
             }
             Divider()
             HStack(spacing: 0) {
-                click("Lewy przycisk", .left)
+                click("Left Click", .left)
                 Divider()
-                click("Prawy przycisk", .right)
+                click("Right Click", .right)
             }
             .frame(height: 56)
         }

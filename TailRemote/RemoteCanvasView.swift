@@ -152,7 +152,7 @@ final class RemoteCanvasUIView: UIView, UIGestureRecognizerDelegate {
         backgroundColor = .black
         isMultipleTouchEnabled = true
         clipsToBounds = true
-        accessibilityLabel = "Pulpit Maca"
+        accessibilityLabel = "Mac desktop"
         accessibilityIdentifier = "mac-desktop"
         addInteraction(UIPointerInteraction(delegate: self))
 

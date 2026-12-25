@@ -1,23 +1,30 @@
-# Pulpit na iPada mini
+# Pulpit for iPad
 
-*Control your Mac from an iPad over Tailscale. Pulpit is a native SwiftUI client with a Polish interface, direct touch, a portrait trackpad and Mac keyboard shortcuts. Build and install it with Xcode.*
+Control your Mac from an iPad over Tailscale. Tap the desktop directly in landscape, or rotate your iPad mini to use the lower half of the screen as a trackpad. The built-in keyboard toolbar gives you quick access to Mac shortcuts.
 
-Natywny klient iPadOS 17+ do obsługi Maca przez Tailscale. Po stronie Maca wystarczy systemowe **Udostępnianie ekranu**. Aplikacja używa bieżącej sesji pulpitu i konta macOS. Nie potrzebuje dodatkowego serwera, konta w usłudze Pulpit ani przekierowań na routerze.
-
-To niezależny fork [TailRemote](https://github.com/C4T4/TailRemote/tree/1bcbd577a05fe95c96ea94d805ad6520c8dd3bfd) na [licencji MIT](LICENSE). Nazwy projektu oraz schematu w Xcode pozostały takie jak w oryginale. Ikona na iPadzie ma podpis **Pulpit**.
+Pulpit is a native SwiftUI client for iPadOS 17 and later. It connects to the current desktop through macOS Screen Sharing using your Mac account. You don’t need a companion server, a Pulpit account or port forwarding.
 
 <p align="center">
-  <img src="docs/ipad-mini/poziom.png" width="65%" alt="Pulpit testowy na iPadzie mini w poziomie">
-  <img src="docs/ipad-mini/gladzik.png" width="28%" alt="Pulpit i dolny gładzik po obrocie do pionu">
+  <img src="docs/ipad-mini/desktop.png" width="65%" alt="Mac desktop in landscape with the Pulpit toolbar">
+  <img src="docs/ipad-mini/trackpad.png" width="28%" alt="Portrait view with a trackpad and mouse buttons below the desktop">
 </p>
 
-[Dodawanie Maca](docs/ipad-mini/konfiguracja.png) · [Logowanie](docs/ipad-mini/logowanie.png) · [Pulpit w poziomie](docs/ipad-mini/poziom.png) · [Gładzik w pionie](docs/ipad-mini/gladzik.png) · [Klawiatura](docs/ipad-mini/klawiatura.png) · [Skróty](docs/ipad-mini/skroty.png)
+[Add a Mac](docs/ipad-mini/setup.png) · [Sign in](docs/ipad-mini/sign-in.png) · [Desktop](docs/ipad-mini/desktop.png) · [Portrait trackpad](docs/ipad-mini/trackpad.png) · [Keyboard](docs/ipad-mini/keyboard.png) · [Mac shortcuts](docs/ipad-mini/shortcuts.png)
 
-Zrzuty pochodzą z symulatora iPada mini (A17 Pro). Pokazują fikcyjny profil i ekran testowy. Zdjęcia i dane z fizycznego Maca nie są potrzebne do testów.
+These screenshots show a test account and a simulated desktop on an iPad mini (A17 Pro) simulator.
 
-## Pobranie i podpisanie projektu
+## Set up your Mac
 
-Potrzebujesz Maca z Xcode, konta Apple dodanego w Xcode i iPada z iPadOS 17 lub nowszym. Pobierz kod i otwórz gotowy projekt.
+1. Connect the Mac and iPad to the same Tailscale network using the Tailscale app on each device. In the device list, find your Mac and copy its [Tailscale IPv4 address](https://tailscale.com/docs/concepts/tailscale-ip-addresses). Pulpit accepts numeric addresses in `100.64.0.0/10` only.
+2. On the Mac, open **System Settings → General → Sharing**. Turn on [Screen Sharing](https://support.apple.com/en-us/guide/mac-help/mh11848/mac) and click the info button next to it. Under **Allow access for**, select **Only these users** and add your account. Review the list and leave both the separate VNC password and requests from other users disabled. If your organization manages the Mac through Remote Management, check with your administrator first.
+3. Run `whoami` in Terminal on the Mac. You’ll use this short username and your Mac login password when you connect.
+
+> [!IMPORTANT]
+> Screen Sharing may also be reachable on your local Wi-Fi network. Allow your trusted iPad to reach the Mac on TCP port 5900 in your Tailscale policy. Never forward that port on your router. Keep the Mac awake while you’re away. The display can sleep.
+
+## Build and install
+
+You’ll need Xcode on a Mac and an Apple account added to Xcode to install Pulpit on a physical iPad.
 
 ```sh
 git clone https://github.com/jhwh/pulpit.git
@@ -25,63 +32,73 @@ cd pulpit
 open TailRemote.xcodeproj
 ```
 
-Wybierz schemat **TailRemote**. Na symulatorze wystarczy **⌘R**. Na własnym urządzeniu wybierz w Xcode **TailRemote → Signing & Capabilities** i swój zespół Apple lub skonfiguruj [instalator dla iPada mini](#instalacja-z-xcode-i-ponowne-podpisanie). Po zmianie zespołu w oknie Xcode sprawdź różnice w projekcie. Identyfikator zespołu może trafić do śledzonego pliku `project.pbxproj`.
+Choose the **TailRemote** scheme. To try the interface in a simulator, select an iPad simulator and press **⌘R**. The app appears as **Pulpit** on the Home Screen.
 
-## Pierwsze uruchomienie
+### Run on your iPad
 
-1. **Połącz oba urządzenia z Tailscale.** Na iPadzie otwórz Tailscale i odszukaj Maca w tej samej sieci. Sprawdź jego [adres IPv4](https://tailscale.com/docs/concepts/tailscale-ip-addresses). Aplikacja korzysta z osobnego klienta Tailscale w systemie.
-2. **Włącz udostępnianie na Macu.** Wybierz Ustawienia systemowe → Ogólne → Udostępnianie → ⓘ obok [Udostępniania ekranu](https://support.apple.com/pl-pl/guide/mac-help/mh11848/mac). Włącz usługę. W sekcji **Dopuszczaj** wybierz **Tylko ci użytkownicy**, dodaj swoje konto i sprawdź, kto jeszcze ma dostęp. Zostaw wyłączone osobne hasło VNC i możliwość proszenia o kontrolę przez dowolną osobę. Jeśli aktywne jest firmowe Zdalne zarządzanie, skonsultuj zmianę z administratorem.
-3. **Przygotuj iPada do instalacji.** Podłącz go kablem do Maca, odblokuj i potwierdź zaufanie. W Ustawieniach iPada wybierz Prywatność i ochrona → [Tryb dewelopera](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Po restarcie odblokuj iPada i potwierdź wybór. Jeśli opcji brakuje, najpierw sparuj iPada w Xcode. Jeśli na Macu jest dostępne narzędzie `idevicedevmodectl`, instalator może pokazać tę pozycję w Ustawieniach. Zamknij i ponownie otwórz Ustawienia na iPadzie. O włączeniu trybu i restarcie decydujesz na iPadzie.
-4. **Zainstaluj.** Wybierz swojego iPada w Xcode i naciśnij **⌘R**. Jeśli masz skonfigurowany instalator, możesz też kliknąć dwukrotnie [Instaluj na iPadzie.command](Instaluj%20na%20iPadzie.command). Skrypt wybierze jedynego dostępnego fizycznego iPada mini, uruchomi Xcode, zbuduje wersję Release, zainstaluje ją i spróbuje otworzyć. Podpisywanie automatyczne może zarejestrować urządzenie i identyfikator aplikacji na wybranym koncie Apple. Skrypt sprawdza podpis, zgodność profilu z urządzeniem i jego datę ważności. Nie zmienia ustawień Tailscale, udostępniania ani zapory.
-5. **Potwierdź zaufanie, jeśli poprosi o to iPadOS.** Otwórz Ustawienia → Ogólne → VPN i urządzenia zarządzane → Aplikacja dewelopera. Wybierz własne konto Apple, upewnij się, że pod nim widnieje Pulpit i stuknij **Zaufaj**. Otwórz aplikację.
-6. **Połącz się.** Odłącz kabel. W aplikacji porównaj adres z adresem Maca w Tailscale i stuknij **Sprawdź połączenie**. Test sprawdza odpowiedź usługi bez wysyłania hasła. Potem wpisz w aplikacji hasło, którym logujesz się do Maca po restarcie, i wybierz **Połącz z Makiem**. Nazwa konta to wynik polecenia `whoami` na Macu. Jeśli iPad poprosi o dostęp do sieci lokalnej, zezwól na niego dla Pulpitu.
+1. Connect the unlocked iPad to your Mac with a cable. Trust the Mac when prompted and let Xcode pair with the iPad.
+2. On the iPad, go to **Settings → Privacy & Security → [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)**. Turn it on, restart the iPad and confirm after unlocking. If the setting is missing, finish pairing in Xcode and reopen Settings.
+3. In the **TailRemote** app target, open **Signing & Capabilities**. Select your team and use a unique bundle identifier. To keep these values out of the tracked Xcode project, use the [local signing file](#local-signing-and-the-ipad-mini-installer).
+4. Select your iPad as the run destination and press **⌘R**. If iPadOS asks you to trust the developer, open **Settings → General → VPN & Device Management**, select your Apple account under **Developer App**, verify that Pulpit is listed and tap **Trust**.
 
-**Ważne.** Usługa macOS może być osiągalna również w sieci lokalnej. Nie przekierowuj portu TCP 5900 na routerze. W regułach Tailscale zezwól na ten port dla zaufanego iPada. Nie zostawiaj komputera uśpionego. Uśpienie samego ekranu i uśpienie Maca to różne stany.
+### Connect to the desktop
 
-## Sterowanie bez dodatkowych akcesoriów
+1. Disconnect the cable. Open Pulpit and tap **Add a Mac**. Enter the Mac’s Tailscale IPv4 address and username, give it a name and tap **Save**.
+2. Compare the saved address with the one in Tailscale. Tap **Check Connection** to check for Screen Sharing without sending a password. Allow local network access if iPadOS asks.
+3. Enter the password you use to sign in to your Mac after a restart. Tap **Connect to Mac**. **Remember password** is optional and saves the password in the iPad’s Keychain after a successful login.
 
-| Czynność | Gest lub przycisk |
+Anyone at the Mac can see your actions. Disconnecting leaves the Mac session open. Lock the Mac before you disconnect if you need to leave it secured.
+
+## Controls
+
+| Action | Gesture or control |
 | --- | --- |
-| Kliknięcie i dwuklik | Stuknij raz lub dwa razy w obraz. W trybie gładzika klikniesz w miejscu kursora. |
-| Precyzyjne celowanie | Obróć iPada do pionu i przesuwaj palec po dolnym gładziku. Opcje „…” pozwalają go wyłączyć. |
-| Przeciąganie | Przytrzymaj palec nieruchomo, potem go przesuń. |
-| Prawy przycisk | Stuknij dwoma palcami lub użyj przycisku na pasku. |
-| Przewijanie | Przesuwaj dwa palce po gładziku lub po dopasowanym pulpicie. Przy powiększeniu gest na obrazie przesuwa widok. |
-| Powiększenie | Rozsuń palce lub użyj lupy przy kursorze. Przycisk ze strzałkami przywraca cały obraz. |
-| Pisanie | Dotknij ikony klawiatury. W poziomie widok przybliży okolicę kursora. Z klawiaturą sprzętową możesz pisać od razu. |
-| Skróty | Przycisk ⌘ otwiera m.in. Spotlight, zmianę aplikacji, kopiowanie i wklejanie wewnątrz Maca. |
-| Koniec pracy | Stuknij czerwony przycisk lub przenieś aplikację w tło. Rozłączenie nie blokuje Maca. |
+| Click or double-click | Tap once or twice. Direct Touch clicks where you tap. Trackpad mode clicks at the pointer. |
+| Move the pointer precisely | Rotate to portrait and slide a finger on the lower trackpad. Use **… → Portrait Trackpad** to hide it. |
+| Drag | Touch and hold, then move your finger. |
+| Right-click | Tap with two fingers or use the right-click button. |
+| Scroll | Swipe with two fingers on the trackpad or on a desktop that fits the screen. On a zoomed desktop, this gesture pans the view. |
+| Zoom | Pinch or use **Zoom to Pointer**. Tap **Fit to Screen** to see the entire desktop again. |
+| Type | Tap the keyboard icon. In landscape the view zooms to the pointer. You can also use a hardware keyboard. |
+| Send a shortcut | Tap **⌘** for Spotlight, app switching, copy, paste and other Mac shortcuts. **Paste on Mac** uses the Mac’s clipboard. |
+| Disconnect | Tap the red power button or send Pulpit to the background. |
 
-## Instalacja z Xcode i ponowne podpisanie
+Pulpit streams the display and sends pointer and keyboard input. It doesn’t transfer audio, files or clipboard contents between devices.
 
-W katalogu projektu utwórz lokalną konfigurację. Jeśli plik już istnieje, zachowaj dotychczasowe wartości.
+## Local signing and the iPad mini installer
+
+The optional [Install on iPad mini.command](Install%20on%20iPad%20mini.command) script builds a signed Release version and installs it on a connected iPad mini. Start by creating a local signing file. The copy command preserves an existing file.
 
 ```sh
 cp -n Config/Signing.xcconfig.example Config/Signing.xcconfig
 open -e Config/Signing.xcconfig
 ```
 
-Wpisz własny 10-znakowy identyfikator zespołu Apple w miejscu `XXXXXXXXXX` oraz unikatowy identyfikator aplikacji zamiast `org.example.MyPulpit`. Bez drugiej linii Xcode i instalator użyją `io.github.jhwh.Pulpit`. Do odnowienia instalacji potrzebujesz tych samych identyfikatorów co poprzednio. Unikaj zmiany globalnego `PRODUCT_BUNDLE_IDENTIFIER`, bo Xcode może ją zastosować również do zależności.
+Replace `XXXXXXXXXX` with your 10-character Apple team ID and `org.example.MyPulpit` with a unique bundle identifier. Without a local `TAILREMOTE_BUNDLE_IDENTIFIER`, the project and installer default to `io.github.jhwh.Pulpit`. Avoid a global `PRODUCT_BUNDLE_IDENTIFIER` override because it can affect dependencies.
 
-Opcjonalne polecenie `python3 scripts/prepare-mac.py` odczyta adres i login z tego Maca. Pomiń je, jeśli wolisz dodać Maca ręcznie na iPadzie. Oba pliki z ustawieniami lokalnymi są ignorowane przez Git. Podpisanej aplikacji zawierającej te dane nie publikuj.
+To prefill your Mac’s name, address and username on first launch, optionally run `python3 scripts/prepare-mac.py`. It writes `Config/Local.xcconfig`. Git ignores both local files. Keep any build containing a personal profile private. On an existing installation, use the Mac menu and **Add a Mac** to save a different address. Pulpit keeps saved passwords separate for each address and account.
 
-Stan Maca i podłączonego iPada mini sprawdzisz bez instalacji lub rejestracji u Apple. Drugie polecenie uruchamia instalację.
+Connect exactly one iPad mini and keep it unlocked. The first command checks readiness without building, signing or registering a device. The second runs the installer. You can also double-click the script in Finder.
 
 ```sh
-"./Instaluj na iPadzie.command" --check
-"./Instaluj na iPadzie.command"
+"./Install on iPad mini.command" --check
+"./Install on iPad mini.command"
 ```
 
-Jeśli korzystasz z bezpłatnego [Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account), profil podpisu wygasa po 7 dniach. Gdy profil wygaśnie, podłącz odblokowanego iPada, uruchom ponownie instalator i użyj tego samego zespołu. Nie usuwaj wcześniej aplikacji.
+Xcode’s automatic signing may register your device and bundle identifier with Apple. The installer verifies the signature, checks the provisioning profile against the device and reports its expiration date. It then installs Pulpit and tries to open it. If `idevicedevmodectl` is available, the installer can reveal Developer Mode in Settings. You still need to enable it and confirm the restart on the iPad. The script leaves Tailscale, Screen Sharing and firewall settings unchanged.
 
-Profil utworzony przez `prepare-mac.py` trafia do `Config/Local.xcconfig` i zostaje dodany przy pierwszym uruchomieniu. W istniejącej instalacji wybierz nazwę komputera → **Dodaj Maca**, żeby zapisać inny adres. Aplikacja nie przenosi hasła na nowy adres. Bez pliku lokalnego ten sam formularz pozwala dodać pierwszy komputer ręcznie.
+With a free [Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account), the provisioning profile expires after seven days. To renew it, reconnect the unlocked iPad and run the installer again using the same team and bundle identifier. Leave the existing app installed.
 
-## Gdy coś nie działa
+## Troubleshooting
 
-- **iPad jest widoczny w Tailscale, a Xcode go nie widzi.** Sprawdź kabel, zaufanie i Tryb dewelopera. Połączenie Tailscale służy do obsługi pulpitu. Instalacja wymaga sparowania z Xcode.
-- **Aplikacja prosi o włączenie Tailscale.** Sprawdź, czy VPN Tailscale jest aktywny na iPadzie i czy adres jest aktualny. Wyłączony tunel, inny VPN lub nieprawidłowa trasa blokują próbę logowania.
-- **Mac nie odpowiada.** Sprawdź, czy jest wybudzony, czy działa Udostępnianie ekranu i czy reguły dostępu pozwalają iPadowi dotrzeć do portu 5900. Po restarcie z FileVault może być potrzebne lokalne odblokowanie.
-- **Hasło odrzucone.** Sprawdź krótką nazwę użytkownika, hasło do macOS oraz listę dozwolonych osób. Wyłącz „Zapamiętaj hasło”, jeśli chcesz usunąć zapisaną wartość dla tego konta.
-- **Obraz jest za mały.** Użyj iPada w poziomie, powiększ fragment przy kursorze albo zmniejsz rozdzielczość na Macu. Przy dużych monitorach warto sprawdzić obie orientacje.
+- **Xcode can’t see the iPad.** Check the cable, trust prompt, pairing and Developer Mode. Installation requires Xcode pairing even when both devices appear in Tailscale.
+- **Pulpit asks you to connect to Tailscale.** Check the active VPN on your iPad and the Mac’s current address. A disconnected tunnel, another VPN or an unexpected route can block sign-in.
+- **The Mac doesn’t respond.** Check that it’s awake, Screen Sharing is on and the iPad can reach TCP port 5900. After a restart, FileVault may require a local unlock.
+- **Sign-in fails.** Check the short username, the Mac login password and the Screen Sharing access list. Turn off **Remember password** to remove a saved password for that account.
+- **The desktop is hard to read.** Rotate to landscape, zoom to the pointer or lower the display resolution on the Mac.
 
-Aplikacja obsługuje obraz i sterowanie. Nie przesyła dźwięku, plików ani zawartości schowka między urządzeniami. Osoba przy Macu może widzieć ekran i działania użytkownika. Więcej informacji zawierają [prywatność](PRIVACY.md), [bezpieczeństwo](SECURITY.md), [testy i rozwój](CONTRIBUTING.md) oraz [licencje zależności](THIRD_PARTY_NOTICES.md).
+## Project
+
+Pulpit is an independent fork of [TailRemote](https://github.com/C4T4/TailRemote/tree/1bcbd577a05fe95c96ea94d805ad6520c8dd3bfd), distributed under the [MIT license](LICENSE). The Xcode project and scheme retain the original name.
+
+[Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Development and testing](CONTRIBUTING.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

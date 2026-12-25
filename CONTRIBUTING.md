@@ -1,50 +1,59 @@
-# Rozwój i testowanie Pulpitu
+# Contributing to Pulpit
 
-Projekt używa SwiftUI i UIKit. Oryginał jest dostępny w [C4T4/TailRemote](https://github.com/C4T4/TailRemote). Adres serwera, login Maca i zespół do podpisu należą do lokalnych plików konfiguracji. Nie przechowuj ich w repozytorium.
+Pulpit uses SwiftUI and UIKit. The original project is [C4T4/TailRemote](https://github.com/C4T4/TailRemote). Please use English for code comments, user-facing text, documentation and pull requests.
 
-Do uruchomienia wystarczy gotowy projekt Xcode. Po zmianie `project.yml` lub dodaniu plików źródłowych wykonaj `xcodegen generate` i sprawdź różnice w projekcie. Zależności i wersje pakietów opisują `project.yml` i `Package.resolved`. Do ręcznego uruchomienia na urządzeniu użyj [instrukcji instalacji](README.md).
+Open the checked-in `TailRemote.xcodeproj` to get started. After editing `project.yml` or adding source files, run `xcodegen generate` and review the project diff. Package requirements are in `project.yml` and the resolved versions are in [Package.resolved](TailRemote.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved).
 
-## Testy bez fizycznego iPada
+Keep Mac addresses, usernames and signing details in the [local configuration files](README.md#local-signing-and-the-ipad-mini-installer). Selecting a team in Xcode can write `DEVELOPMENT_TEAM` to the tracked `project.pbxproj`. Review that file before committing.
+
+## Run tests without a physical iPad
 
 ```sh
 python3 -m unittest discover -s scripts -p 'test_*.py' -b
 xcodebuild -project TailRemote.xcodeproj -scheme TailRemote \
   -destination 'platform=iOS Simulator,name=iPad mini (A17 Pro)' \
+  -onlyUsePackageVersionsFromResolvedFile \
   -parallel-testing-enabled NO -collect-test-diagnostics never test
 xcodebuild -project TailRemote.xcodeproj -scheme TailRemote \
   -configuration Release -destination 'generic/platform=iOS' \
   -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build
 ```
 
-Jeśli brakuje symulatora, wybierz zainstalowanego iPada z `xcrun simctl list devices available` i podaj jego `id`. Testy interfejsu obracają urządzenie. Powinny być uruchamiane sekwencyjnie. W raporcie Xcode są zrzuty widoków z danymi testowymi.
+If that simulator is unavailable or you have several with the same name, run `xcrun simctl list devices available` and use `-destination 'platform=iOS Simulator,id=YOUR_SIMULATOR_UDID'`. Run UI tests sequentially because they rotate the device. Open the test report in Xcode to inspect the screenshots.
 
-- Testy profili i pęku kluczy korzystają z odrębnych usług i danych syntetycznych. Autoryzacja biometryczna w testach interfejsu jest zastąpiona zgodą testową.
-- Test lokalny otwiera nasłuch wyłącznie na pętli zwrotnej. Klient RoyalVNCKit negocjuje połączenie, odbiera obrazy Raw i ZRLE oraz odsyła kliknięcia i klawisze. Serwer testowy potwierdza odebranie odpowiedzi logowania według jej długości. Nie weryfikuje prawdziwego hasła macOS.
-- Zrzuty z symulatora pokazują wygenerowaną planszę. Osobne testy geometrii uwzględniają rozmiary mini A17 Pro i A20 Pro. Żaden z tych testów nie zastępuje połączenia z fizycznego iPada.
+- Profile and Keychain tests use isolated services and test data. UI tests simulate approval of identity checks.
+- The loopback server listens only on the local device. RoyalVNCKit negotiates a session, receives Raw and ZRLE frames and sends pointer and keyboard events. The server checks the authentication response length. It cannot verify a real macOS password. The tests also check that the mouse button is released when the desktop resolution changes during a drag.
+- UI screenshots use a generated desktop. Separate geometry tests cover the dimensions of the A17 Pro and A20 Pro iPad mini models. A physical iPad is still needed to verify a live connection.
 
-## Próba na urządzeniu
+## Test on a device
 
-1. Przed podaniem hasła sprawdź, że wyłączenie Tailscale blokuje test połączenia. Włącz VPN i porównaj adres z aktualnym adresem Maca w Tailscale.
-2. Użyj „Sprawdź połączenie”, a następnie zaloguj się bez zapisywania hasła. Sprawdź aktualizację obrazu, np. przesuwając okno na Macu.
-3. Na iPadzie sprawdź dotyk, powiększenie, przewijanie, zmianę orientacji i dolny gładzik. W pustym dokumencie wpisz „Zażółć gęślą jaźń”, użyj Return, Backspace oraz skrótu ⌘A.
-4. Sprawdź rozłączenie po przejściu w tło. Jeśli chcesz zapamiętać hasło, potwierdź dostęp przy następnym logowaniu i sprawdź jego usunięcie.
-5. Powtórz próbę w innej sieci niż sieć lokalna Maca. Test z Maca do iPada przez Tailscale nie potwierdza dostępu z iPada do usługi na Macu.
+1. Follow the [installation instructions](README.md#run-on-your-ipad). Before entering a password, turn off Tailscale and verify that **Check Connection** fails. Reconnect Tailscale and compare the saved IP address with the Mac’s current address.
+2. Tap **Check Connection**, then sign in with **Remember password** off. Move a window on the Mac and confirm that the iPad shows the change.
+3. Check direct touch, zoom, scrolling, rotation and the portrait trackpad. In a blank document, type text with accented characters, such as “The café is open”. Try Return, Backspace and **⌘A**. With a hardware keyboard, hold Backspace and an arrow key to check repeat behavior.
+4. Send Pulpit to the background and confirm it disconnects. If you choose to save a password, verify that the next sign-in requires authentication and that turning off **Remember password** removes the saved entry.
+5. Connect from the iPad on a different network. Reaching the iPad from the Mac over Tailscale does not establish that the iPad can reach Screen Sharing on the Mac.
 
-## Weryfikacja z 24 grudnia 2026
+## Verification
 
-W Xcode 27.0 na każdym z czterech symulatorów przeszło 57 testów modułów i połączenia lokalnego oraz 11 testów interfejsu. Jeden scenariusz na urządzenie jest pomijany celowo. Na iPadach testujemy dolny gładzik, a na iPhonie kompaktowy pasek i domyślny tryb gładzika.
+### Simulator results
 
-| Symulator | System | Udane | Pominięte | Błędy |
+The following runs used Xcode 27.0 on December 25, 2026. Each run includes 57 unit and loopback tests and 11 passing UI tests. One device-specific scenario is skipped on each destination. iPads exercise the portrait trackpad, while the iPhone exercises the compact toolbar and default trackpad mode.
+
+| Simulator | OS | Passed | Skipped | Failed |
 | --- | --- | ---: | ---: | ---: |
 | iPad mini (A17 Pro) | 27.0 | 68 | 1 | 0 |
 | iPad mini (A17 Pro) | 26.0.1 | 68 | 1 | 0 |
 | iPad Pro 11″ (M5) | 26.0.1 | 68 | 1 | 0 |
 | iPhone 17 Pro | 26.0.1 | 68 | 1 | 0 |
 
-Przeszło też 8 testów skryptów instalacji i przygotowania profilu. Sprawdziliśmy obie kompilacje Release na ARM64. W kopii z samych plików repozytorium pola adresu, nazwy komputera i loginu są puste. Lokalna kompilacja ma podpis i profil zgodne z urządzeniem. Test połączenia lokalnego sprawdza również zwolnienie przycisku myszy po zmianie rozdzielczości w trakcie przeciągania.
+All eight installer and profile preparation tests passed. The unsigned ARM64 Release build from a clean checkout uses English and contains empty values for the Mac name, address and username.
 
-Na fizycznym iPadzie mini A20 Pro z iPadOS 27.3 sprawdziliśmy wcześniejszą kompilację Release 1.0.0 (1). Zweryfikowaliśmy instalację, logowanie do usługi udostępniania ekranu macOS oraz dwukierunkową transmisję między adresami Tailscale na porcie TCP 5900. Próba odbyła się w tej samej sieci lokalnej. Po przeglądzie kodu poprawiliśmy m.in. zachowanie przy zmianie rozdzielczości i powtarzanie klawiszy. Te poprawki zweryfikowaliśmy w symulatorze. Pozostają do sprawdzenia na urządzeniu z fizyczną klawiaturą, podobnie jak dostęp z innej sieci i odblokowanie zapisanego hasła biometrią.
+### Physical device coverage
 
-## Zmiana dla TailRemote
+An earlier signed Release build, version 1.0.0 (1), was installed on an iPad mini (A20 Pro) running iPadOS 27.3. We verified macOS Screen Sharing sign-in and bidirectional traffic between the Tailscale addresses on TCP port 5900 while both devices were on the same local network.
 
-Gałąź [ipad-layout](https://github.com/jhwh/pulpit/tree/ipad-layout) zawiera osobną propozycję dla oryginalnego TailRemote. Zachowuje konfigurację iPhone’a jako domyślną i umożliwia użycie szerszego układu po lokalnym włączeniu iPada w Xcode. Na zrzutach z symulatora iPada mini widać [oryginalny formularz](docs/tailremote/ipad-mini-before.png) i [wersję dwukolumnową](docs/tailremote/ipad-mini.png). Oba pokazują ten sam profil testowy.
+The English interface and subsequent changes to desktop resizing and key repeat have only been tested in simulators. A live session from a different network, hardware keyboard repeat and biometric access to saved passwords still need verification on a physical device.
+
+## Upstream iPad layout
+
+The [ipad-layout branch](https://github.com/jhwh/pulpit/tree/ipad-layout) contains a separate [proposal for TailRemote](https://github.com/C4T4/TailRemote/pull/2). It preserves the upstream iPhone default and enables a wider layout when a developer adds iPad support locally in Xcode. Compare the [original form](docs/tailremote/ipad-mini-before.png) with the [two-column form](docs/tailremote/ipad-mini.png) on an iPad mini simulator. Both screenshots use the same test profile.

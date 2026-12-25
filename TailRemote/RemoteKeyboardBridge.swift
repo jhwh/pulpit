@@ -53,7 +53,7 @@ final class RemoteKeyboardTextField: UITextField, UITextFieldDelegate {
         keyboardAppearance = .dark
         inputAssistantItem.leadingBarButtonGroups = []
         inputAssistantItem.trailingBarButtonGroups = []
-        accessibilityLabel = "Klawiatura Maca"
+        accessibilityLabel = "Mac keyboard"
         addTarget(self, action: #selector(flushComposedText), for: .editingChanged)
     }
 

@@ -7,20 +7,20 @@ struct ShortcutPalette: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Skróty Maca").font(.headline)
+                Text("Mac Shortcuts").font(.headline)
                 LazyVGrid(columns: [.init(.flexible()), .init(.flexible())], spacing: 8) {
                     shortcut("Spotlight", "⌘ ␣", .init(.space, modifiers: [.command]))
-                    shortcut("Aplikacje", "⌘ ⇥", .init(.tab, modifiers: [.command]))
-                    shortcut("Okna", "⌃ ↑", .init(.upArrow, modifiers: [.control]))
-                    shortcut("Przerwij", "⌃ C", .init(VNCKeyCode(99), modifiers: [.control]))
-                    shortcut("Kopiuj", "⌘ C", .command("c"))
-                    shortcut("Wklej z Maca", "⌘ V", .command("v"))
-                    shortcut("Zaznacz wszystko", "⌘ A", .command("a"))
-                    shortcut("Cofnij", "⌘ Z", .command("z"))
-                    shortcut("Znajdź", "⌘ F", .command("f"))
-                    shortcut("Zapisz", "⌘ S", .command("s"))
-                    shortcut("Nowa karta", "⌘ T", .command("t"))
-                    shortcut("Adres", "⌘ L", .command("l"))
+                    shortcut("Switch Apps", "⌘ ⇥", .init(.tab, modifiers: [.command]))
+                    shortcut("Mission Control", "⌃ ↑", .init(.upArrow, modifiers: [.control]))
+                    shortcut("Interrupt", "⌃ C", .init(VNCKeyCode(99), modifiers: [.control]))
+                    shortcut("Copy", "⌘ C", .command("c"))
+                    shortcut("Paste on Mac", "⌘ V", .command("v"))
+                    shortcut("Select All", "⌘ A", .command("a"))
+                    shortcut("Undo", "⌘ Z", .command("z"))
+                    shortcut("Find", "⌘ F", .command("f"))
+                    shortcut("Save", "⌘ S", .command("s"))
+                    shortcut("New Tab", "⌘ T", .command("t"))
+                    shortcut("Address Bar", "⌘ L", .command("l"))
                 }
                 HStack(spacing: 5) {
                     key("Esc", .escape)
